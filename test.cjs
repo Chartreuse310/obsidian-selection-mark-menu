@@ -71,6 +71,38 @@ async function run() {
     items[index].click()
     assert.equal(output, expected)
   }
+  plugin.rules.push({name:'plain', before:'==', after:'=='})
+  for (const [input, index, expected] of [
+    ['==🔴内容==', 1, '==🟢内容=='],
+    ['==内容==', 1, '==🟢内容=='],
+    ['==🟢内容==', 4, '==内容=='],
+    ['==🟢️内容==', 1, '内容'],
+    ['==🔴a== and ==🟢b==', 1, '==🟢a== and ==🟢b=='],
+    ['==🟢a== and ==🟢b==', 1, 'a and b'],
+    ['before ==🔵part== end', 1, 'before ==🟢part== end'],
+    ['==🟢a==\n- ==🟣b==\n\nc', 1, '==🟢a==\n- ==🟢b==\n\n==🟢c=='],
+    ['==🔴a== ==b', 1, null],
+    ['==🔴==', 1, null]
+  ]) {
+    await select(input)
+    items[index].click()
+    assert.equal(output, expected, input)
+  }
+  const originalEditor = view.editor
+  let range
+  view.editor = {...originalEditor,
+    getLine: () => 'x==🔴abc==y',
+    getCursor: key => ({line:0, ch:key === 'from' ? 5 : 5 + text.length}),
+    replaceRange(value, a, b) { output = value; range = [a.ch, b.ch] }
+  }
+  await select('abc')
+  items[1].click()
+  assert.equal(output, '==🟢abc==')
+  assert.deepEqual(range, [1,10])
+  await select('ab')
+  items[1].click()
+  assert.equal(output, null)
+  view.editor = originalEditor
   await select('旧')
   text = '新'
   items[0].click()

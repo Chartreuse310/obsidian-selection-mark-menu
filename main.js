@@ -65,6 +65,37 @@ function inlinePair({before, after}) {
     before.startsWith(open) && after === close)
 }
 
+function colorPrefix(text) {
+  return highlightColors.has(text.slice(0, 2))
+    ? text.slice(0, text[2] === '\uFE0F' ? 3 : 2) : ''
+}
+
+function isHighlight(rule) {
+  return rule.after === '==' && rule.before === '==' + colorPrefix(rule.before.slice(2))
+}
+
+// Parse complete spans only. Delimiters in code, escaped markers and unmatched
+// boundaries are ambiguous; leave the selection intact rather than nesting.
+function highlightLine(body, target) {
+  if (!body.includes('==')) return { same: false, result: target + body + '==' }
+  if (body.includes('`') || body.includes('\\==')) return null
+  const pieces = body.split('==')
+  if (pieces.length % 2 === 0) return null
+  let same = true
+  const plain = pieces.slice()
+  for (let i = 1; i < pieces.length; i += 2) {
+    const color = colorPrefix(pieces[i])
+    const inner = pieces[i].slice(color.length)
+    if (!inner.trim() || inner.startsWith('=') || pieces[i + 1].startsWith('=')) return null
+    plain[i] = inner
+    if (color.slice(0, 2) !== target.slice(2, 4)) {
+      same = false
+      pieces[i] = target.slice(2) + inner
+    }
+  }
+  return { same, result: pieces.join('=='), unmarked: plain.join('') }
+}
+
 function formatSelection(text, rule) {
   const { before, after } = rule
   const pair = inlinePair(rule)
@@ -89,6 +120,15 @@ function formatSelection(text, rule) {
     const body = line.slice(prefix.length).trimEnd()
     if (body) parts.push({ i, prefix, body, tail: line.slice(prefix.length + body.length), inner: unwrap(body) })
   }
+  if (isHighlight(rule)) {
+    const spans = parts.map(part => highlightLine(part.body, before))
+    if (spans.some(span => !span)) return text
+    const clear = spans.every(span => span.same)
+    parts.forEach(({ i, prefix, tail }, index) => {
+      lines[i] = prefix + (clear ? spans[index].unmarked : spans[index].result) + tail
+    })
+    return lines.join('')
+  }
   const remove = parts.every(part => part.inner !== null)
   for (const { i, prefix, body, tail, inner } of parts) {
     lines[i] = prefix + (remove ? inner : inner === null ? before + body + after : body) + tail
@@ -96,9 +136,32 @@ function formatSelection(text, rule) {
   return lines.join('')
 }
 
+function highlightRange(editor, selection) {
+  const { from, to, text } = selection
+  const left = editor.getLine(from.line).slice(0, from.ch)
+  const right = editor.getLine(to.line).slice(to.ch)
+  const inside = value => value.split('==').length % 2 === 0
+  if (!inside(left) && !inside(right)) return selection
+  // Live Preview can hide the opening color and both delimiters.
+  const start = left.lastIndexOf('==')
+  const opening = left.slice(start)
+  if (from.line !== to.line || !inside(left) || !inside(right) ||
+      !right.startsWith('==') || !isHighlight({before: opening, after: '=='}) ||
+      text.includes('==') || left.endsWith('\\' + opening)) return null
+  return {
+    from: { line: from.line, ch: start },
+    to: { line: to.line, ch: to.ch + 2 },
+    text: opening + text + '=='
+  }
+}
+
 function apply(editor, selection, rule) {
   if (JSON.stringify(snapshot(editor)) !== JSON.stringify(selection)) return
-  editor.replaceRange(formatSelection(selection.text, rule), selection.from, selection.to)
+  const range = isHighlight(rule) && editor.getLine ? highlightRange(editor, selection) : selection
+  if (!range) return
+  const result = formatSelection(range.text, rule)
+  if (result === range.text) return
+  editor.replaceRange(result, range.from, range.to)
   editor.focus()
 }
 
