@@ -21,13 +21,13 @@ class Setting {
 }
 let modern = true
 let language = 'zh-CN'
-global.document = {}
+global.document = { addEventListener() {}, removeEventListener() {} }
 const mock = {}
 new Function('require', 'module', require('fs').readFileSync('main.js', 'utf8'))(
   () => ({ Plugin: class {}, PluginSettingTab: class {}, Setting, requireApiVersion: () => modern, setIcon: (el, icon) => { el.icon = icon }, getLanguage: () => language }), mock)
 const root = new Element()
 const plugin = Object.assign(new mock.exports(), {
-  loadData() {}, registerDomEvent() {}, saveData(data) { this.saved = structuredClone(data) },
+  loadData() {}, registerEvent() {}, app: { workspace: { iterateAllLeaves() {}, on() {} } }, saveData(data) { this.saved = structuredClone(data) },
   addSettingTab(tab) { this.tab = tab; tab.containerEl = root; tab.display() }
 })
 const click = text => root.all().find(e => e.text === text).onclick()

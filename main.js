@@ -94,25 +94,39 @@ module.exports = class SelectionMenu extends Plugin {
     this.closed = false
     this.options = new Options(this.app, this)
     this.addSettingTab(this.options)
-    this.registerDomEvent(document, 'mousedown', event => {
-      this.started = event.button === 0 && event.target.closest?.('.markdown-source-view .cm-content')
-    }, true)
-    this.registerDomEvent(document, 'mouseup', event => {
-      const start = this.started
-      this.started = null
+    this.documents = new Map()
+    this.bindDocument(document)
+    const workspace = this.app.workspace
+    workspace.iterateAllLeaves(leaf => this.bindDocument(leaf.view.containerEl.ownerDocument))
+    this.registerEvent(workspace.on('window-open', (_, win) => this.bindDocument(win.document)))
+    this.registerEvent(workspace.on('window-close', (_, win) => this.documents.get(win.document)?.()))
+  }
+
+  bindDocument(doc) {
+    if (!doc || this.documents.has(doc)) return
+    let started
+    let timer
+    const down = event => {
+      clearTimeout(timer)
+      started = event.button === 0 && event.target.closest?.('.markdown-source-view .cm-content')
+    }
+    const up = event => {
+      const start = started
+      started = null
       if (!start || event.button !== 0) return
       const view = this.app.workspace.getActiveViewOfType(MarkdownView)
       if (!view || view.getMode() !== 'source' || !view.containerEl.contains(start)) return
       const { file, editor } = view
       const current = () => !this.closed && this.app.workspace.getActiveViewOfType(MarkdownView) === view &&
         view.file === file && view.editor === editor && view.getMode() === 'source'
-      clearTimeout(this.timer)
-      this.timer = setTimeout(() => {
+      clearTimeout(timer)
+      timer = setTimeout(() => {
         if (!current()) return
         const selection = snapshot(view.editor)
         const rules = this.rules.filter(r => labelOf(r).trim() && (r.before || r.after))
         if (!selection || !rules.length) return
         this.menu?.hide()
+        this.menuDoc = doc
         const menu = this.menu = new Menu()
         for (const rule of rules) {
           menu.addItem(item => item.setTitle(labelOf(rule)).onClick(() => {
@@ -120,9 +134,22 @@ module.exports = class SelectionMenu extends Plugin {
               apply(view.editor, selection, rule)
           }))
         }
-        menu.showAtPosition({ x: event.clientX, y: event.clientY + 8 })
+        menu.showAtPosition({ x: event.clientX, y: event.clientY + 8 }, doc)
       }, 0)
-    }, true)
+    }
+    doc.addEventListener('mousedown', down, true)
+    doc.addEventListener('mouseup', up, true)
+    this.documents.set(doc, () => {
+      clearTimeout(timer)
+      doc.removeEventListener('mousedown', down, true)
+      doc.removeEventListener('mouseup', up, true)
+      this.documents.delete(doc)
+      if (this.menuDoc === doc) {
+        this.menu?.hide()
+        this.menu = null
+        this.menuDoc = null
+      }
+    })
   }
 
   scheduleSave() {
@@ -152,7 +179,7 @@ module.exports = class SelectionMenu extends Plugin {
     this.flush()
     clearTimeout(this.options?.undoTimer)
     this.closed = true
-    clearTimeout(this.timer)
+    for (const release of this.documents?.values() ?? []) release()
     this.menu?.hide()
   }
 }

@@ -6,21 +6,25 @@ class Menu {
     cb(item)
     items.push(item)
   }
-  showAtPosition() { shown = true }
+  showAtPosition(pos, doc) { this.doc = doc; shown = true }
   hide() {}
 }
 const moduleMock = {}
 new Function('require','module',require('fs').readFileSync('main.js','utf8'))(
   () => ({ Plugin: class {}, PluginSettingTab: class {}, Notice: class {}, Menu }), moduleMock)
-global.document = {}
+global.document = {
+  addEventListener(k, f) { listeners[k] = f },
+  removeEventListener(k) { delete listeners[k] }
+}
+const events = {}
 const listeners = {}
 let text, output, count
 const view = { getMode: () => 'source', containerEl: { contains: () => true },
   editor: { getSelection: () => text, listSelections: () => Array(count),
     getCursor: key => key, replaceRange: value => output = value, focus() {} } }
 const plugin = Object.assign(new moduleMock.exports(), {
-  loadData() {}, addSettingTab() {}, registerDomEvent(_, k, fn) { listeners[k] = fn },
-  app: { workspace: { getActiveViewOfType: () => view } }
+  loadData() {}, addSettingTab() {}, registerEvent() {},
+  app: { workspace: { iterateAllLeaves() {}, on(k, fn) { events[k] = fn }, getActiveViewOfType: () => view } }
 })
 async function select(value, n = 1, button = 0) {
   text = value
@@ -63,6 +67,26 @@ async function run() {
     await select(...args)
     assert.equal(shown, false)
   }
+  const secondary = {}
+  const doc = {
+    addEventListener(k, f) { assert.ok(!secondary[k]); secondary[k] = f },
+    removeEventListener(k) { delete secondary[k] }
+  }
+  events['window-open'](null, {document: doc})
+  events['window-open'](null, {document: doc})
+  const event = {button: 0, target: {closest: () => true}}
+  const other = {document: doc}
+  text = 'popout'
+  items = []
+  secondary.mousedown(event)
+  secondary.mouseup(event)
+  await new Promise(resolve => setTimeout(resolve, 10))
+  assert.equal(plugin.menu.doc, doc)
+  events['window-close'](null, other)
+  assert.deepEqual(secondary, {})
+  output = null
+  items[0].click()
+  assert.equal(output, null)
   for (const change of ['file', 'mode', 'editor', 'position', 'unload']) {
     view.file = { path: 'a.md' }
     view.getMode = () => 'source'
@@ -77,7 +101,7 @@ async function run() {
     assert.equal(output, null, change)
   }
   const make = rules => Object.assign(new moduleMock.exports(), {
-    loadData: () => ({rules}), addSettingTab() {}, registerDomEvent() {}, app: plugin.app
+    loadData: () => ({rules}), addSettingTab() {}, registerEvent() {}, app: plugin.app
   })
   const partial = make([{name:'legacy', before:'★'}])
   await partial.onload()
