@@ -17,10 +17,7 @@ class Setting {
   constructor(el) { this.el = el }
   setName() { return this }
   addText(fn) { fn({ setValue: () => ({ onChange: f => this.el.createEl('input').change = f }) }) }
-  addButton(fn) {
-    const b = this.el.createEl('button')
-    fn({ setButtonText: text => { b.text = text; return { setWarning: () => ({ onClick: f => b.onclick = f }) } } })
-  }
+
 }
 let language = 'zh-CN'
 global.document = {}
@@ -35,11 +32,21 @@ const plugin = Object.assign(new mock.exports(), {
 const click = text => root.all().find(e => e.text === text).onclick()
 async function run() {
   await plugin.onload()
+  const byTag = tag => root.all().filter(e => e.tag === tag)
+  for (const label of ['源码模式','编辑模式','阅读模式']) assert.ok(root.all().some(e => e.text === label))
+  assert.equal(byTag('code')[0].text, '<small>选中的文字</small>')
+  assert.deepEqual(byTag('small').map(e => e.text), ['选中的文字', '选中的文字'])
+  assert.equal(byTag('span').filter(e => e.text === '<small>').length, 1)
   click('🟢 高亮')
   const fields = root.all().filter(e => e.tag === 'input')
+  fields[1].change('<img src=x>')
+  assert.equal(byTag('img').length, 0)
+  assert.equal(byTag('mark').length, 0)
   fields[0].change('重点')
   fields[1].change('==⭐')
   assert.equal(root.all().find(e => e.tag === 'code').text, '==⭐选中的文字==')
+  assert.deepEqual(byTag('mark').map(e => e.text), ['⭐选中的文字', '⭐选中的文字'])
+  assert.equal(byTag('span').filter(e => e.text === '==').length, 2)
   click('重点')
   const arrow = direction => root.all().find(e => e.icon === 'arrow-' + direction)
   const checkArrows = (up, down) => {
@@ -61,6 +68,7 @@ async function run() {
   plugin.tab.display()
   checkArrows('Move Up', 'Move Down')
   const has = text => root.all().some(e => e.text === text)
+  assert.ok(['Source Mode','Editing Mode','Reading Mode'].every(has))
   assert.ok(has('Menu Preview') && has('Mark Settings') && has('Small Text'))
   assert.ok(has('重点') && has('==⭐Selected text=='))
   const saved = structuredClone(plugin.saved)

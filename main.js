@@ -16,6 +16,9 @@ const messages = {
   label: ["菜单名称","Menu Label"],
   prefix: ["前缀","Prefix"],
   suffix: ["后缀","Suffix"],
+  source: ["源码模式","Source Mode"],
+  editing: ["编辑模式","Editing Mode"],
+  reading: ["阅读模式","Reading Mode"],
   output: ["写入笔记的内容","Text inserted into the note"],
   remove: ["删除","Delete"]
 }
@@ -86,6 +89,51 @@ module.exports = class SelectionMenu extends Plugin {
   }
 }
 
+// Show inline formatting without executing embeds, HTML attributes or plugin code.
+const inlineMarks = [
+  ['==', '==', 'mark'], ['**', '**', 'strong'], ['__', '__', 'strong'],
+  ['~~', '~~', 'del'], ['*', '*', 'em'], ['_', '_', 'em'], ['`', '`', 'code'],
+  ...['small', 'mark', 'strong', 'b', 'i', 'em', 'u', 'del', 's', 'sup', 'sub', 'kbd', 'code']
+    .map(tag => ['<' + tag + '>', '</' + tag + '>', tag])
+]
+
+function renderInline(container, source, editing) {
+  container.empty()
+  let node = container
+  let text = source
+  for (let depth = 0; depth < 12; depth++) {
+    const pair = inlineMarks.find(([open, close]) =>
+      text.startsWith(open) && text.endsWith(close) && text.length > open.length + close.length)
+    if (!pair) break
+    const [open, close, tag] = pair
+    if (editing) node.createEl('span', { cls: 'smm-delimiter', text: open })
+    const inner = node.createEl(tag)
+    if (editing) node.createEl('span', { cls: 'smm-delimiter', text: close })
+    node = inner
+    text = text.slice(open.length, -close.length)
+    if (tag === 'code') break
+  }
+  node.setText(text)
+}
+
+function createExamples(editor) {
+  editor.createEl('h4', { text: t('output') })
+  const group = editor.createDiv('smm-examples')
+  const mode = key => {
+    const row = group.createDiv('smm-mode')
+    row.createEl('span', { cls: 'smm-mode-label', text: t(key) })
+    return row.createEl(key === 'source' ? 'code' : 'div', { cls: 'smm-result' })
+  }
+  const source = mode('source')
+  const editing = mode('editing')
+  const reading = mode('reading')
+  return text => {
+    source.setText(text)
+    renderInline(editing, text, true)
+    renderInline(reading, text, false)
+  }
+}
+
 class Options extends PluginSettingTab {
   constructor(app, plugin) { super(app, plugin); this.plugin = plugin }
   display() {
@@ -147,7 +195,7 @@ class Options extends PluginSettingTab {
         const hidden = !labelOf(r).trim() || !(r.before || r.after)
         rows[j].setText((labelOf(r).trim() || t('unnamed')) + (hidden ? t('hidden') : ''))
       })
-      example.setText(rule.before + t('sample') + rule.after)
+      updateExamples(rule.before + t('sample') + rule.after)
     }
     for (const [key, label] of Object.entries({ name: t('label'), before: t('prefix'), after: t('suffix') })) {
       new Setting(editor).setName(label).addText(input => input.setValue(key === 'name' ? labelOf(rule) : rule[key]).onChange(value => {
@@ -157,13 +205,12 @@ class Options extends PluginSettingTab {
         return save()
       }))
     }
-    editor.createDiv({ cls: 'setting-item-description', text: t('output') })
-    const example = editor.createEl('code', { cls: 'smm-example' })
-    new Setting(editor)
-      .addButton(b => b.setButtonText(t('remove')).setWarning().onClick(() => {
-        rules.splice(i, 1)
-        update(i)
-      }))
+    const updateExamples = createExamples(editor)
+    const footer = editor.createDiv('smm-delete')
+    button(footer, t('remove'), () => {
+      rules.splice(i, 1)
+      update(i)
+    }).addClass('mod-warning')
     refresh()
   }
 }

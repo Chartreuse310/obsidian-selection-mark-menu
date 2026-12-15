@@ -45,7 +45,27 @@
   min-width: 0;
   max-width: none;
 }
-.smm-editor .smm-example { display: block; padding: 12px; margin: 8px 0 16px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.smm-editor h4 { margin: 18px 0 8px; font-size: var(--font-ui-medium); }
+.smm-examples {
+  background: var(--background-secondary);
+  border-radius: var(--radius-m);
+  padding: 0 12px;
+}
+.smm-mode {
+  display: grid;
+  grid-template-columns: min(6.5em, 38%) minmax(0, 1fr);
+  align-items: baseline;
+  gap: 12px;
+  padding: 12px 0;
+}
+.smm-mode + .smm-mode { border-top: 1px solid var(--background-modifier-border); }
+.smm-mode-label { font-size: var(--font-ui-small); color: var(--text-muted); }
+.smm-result { white-space: pre-wrap; overflow-wrap: anywhere; font-family: var(--font-text); }
+.smm-mode code.smm-result { font-family: var(--font-monospace); padding: 0; background: transparent; }
+.smm-result mark { background-color: var(--text-highlight-bg); color: inherit; }
+.smm-result small { font-size: smaller; }
+.smm-delimiter { color: var(--text-faint); font-family: var(--font-monospace); }
+.smm-delete { display: flex; justify-content: flex-end; margin-top: 16px; }
 @container (max-width: 520px) {
   .smm-grid { grid-template-columns: minmax(0, 1fr); }
 }

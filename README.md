@@ -22,7 +22,7 @@ Requires Obsidian desktop 1.5.0 or later. Copy `main.js`, `manifest.json`, `styl
 
 ## Configure
 
-Choose a rule in the left preview. Edit the label, prefix and suffix on the right. The example shows the literal text that will be written. Changes save automatically. A blank name or two empty delimiters hide a rule. Reapplying a rule nests the markup. Use the editor’s Undo command to revert a change.
+Choose a rule in the left preview. Edit the label, prefix and suffix on the right. Source Mode shows the exact text written to the note. Editing Mode shows the formatting with visible delimiters. Reading Mode hides recognized delimiters. These examples approximate common inline styles such as highlights and small text. Unsupported syntax stays visible. Changes save automatically. A blank name or two empty delimiters hide a rule. Reapplying a rule nests the markup. Use the editor’s Undo command to revert a change.
 
 Works in Live Preview and Source mode. Reading view, whitespace-only selections and multiple selections are excluded.
 
