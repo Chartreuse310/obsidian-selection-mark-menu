@@ -1,6 +1,8 @@
 const { Plugin, MarkdownView, Menu, PluginSettingTab, Setting, getLanguage, setIcon, Notice, requireApiVersion } = require('obsidian')
 
 const messages = {
+  undo: ["撤销删除","Undo Delete"],
+  failed: ["保存标注失败，请检查笔记库的写入权限。","Could not save marks. Check vault write access."],
   invalid: ["标注配置异常，已暂停插件。请检查 data.json 并重新启用。","Invalid mark settings. Check data.json and re-enable the plugin."],
   small: ["小字","Small Text"],
   highlight: ["🟢 高亮","🟢 Highlight"],
@@ -90,7 +92,8 @@ module.exports = class SelectionMenu extends Plugin {
       return
     }
     this.closed = false
-    this.addSettingTab(new Options(this.app, this))
+    this.options = new Options(this.app, this)
+    this.addSettingTab(this.options)
     this.registerDomEvent(document, 'mousedown', event => {
       this.started = event.button === 0 && event.target.closest?.('.markdown-source-view .cm-content')
     }, true)
@@ -122,7 +125,32 @@ module.exports = class SelectionMenu extends Plugin {
     }, true)
   }
 
+  scheduleSave() {
+    this.dirty = true
+    clearTimeout(this.saveTimer)
+    this.saveTimer = setTimeout(() => this.flush(), 250)
+  }
+
+  flush() {
+    clearTimeout(this.saveTimer)
+    if (!this.dirty) return this.writing
+    this.dirty = false
+    const data = { rules: this.rules.map(rule => ({ ...rule })) }
+    const write = async () => {
+      try {
+        await this.saveData(data)
+      } catch {
+        this.dirty = true
+        new Notice(t('failed'))
+      }
+    }
+    this.writing = (this.writing ?? Promise.resolve()).then(write)
+    return this.writing
+  }
+
   onunload() {
+    this.flush()
+    clearTimeout(this.options?.undoTimer)
     this.closed = true
     clearTimeout(this.timer)
     this.menu?.hide()
@@ -212,11 +240,17 @@ function createExamples(editor) {
 
 class Options extends PluginSettingTab {
   constructor(app, plugin) { super(app, plugin); this.plugin = plugin }
+  hide() {
+    this.plugin.flush()
+    clearTimeout(this.undoTimer)
+    this.deleted = null
+  }
+
   display() {
     const el = this.containerEl
     el.empty()
     const rules = this.plugin.rules
-    const save = () => this.plugin.saveData({ rules })
+    const save = () => this.plugin.scheduleSave()
     el.addClass('smm-settings')
     const grid = el.createDiv('smm-grid')
     const left = grid.createDiv()
@@ -236,7 +270,7 @@ class Options extends PluginSettingTab {
       this.index = index
       this.display()
     }
-    const update = index => { save(); select(index) }
+    const update = index => { save(); this.plugin.flush(); select(index) }
     const move = offset => {
       rules.splice(i, 1)
       rules.splice(i + offset, 0, rule)
@@ -260,6 +294,17 @@ class Options extends PluginSettingTab {
       rules.push({ name: '', before: '', after: '' })
       update(rules.length - 1)
     }).addClass('mod-cta')
+    if (this.deleted) {
+      const { index, previous } = this.deleted
+      this.undoButton = button(left, t('undo'), () => {
+        clearTimeout(this.undoTimer)
+        this.deleted = null
+        const target = Math.min(index, rules.length)
+        rules.splice(target, 0, previous)
+        update(target)
+      })
+      this.undoButton.addClass('smm-undo')
+    }
     if (!rule) {
       list.setText(t('empty'))
       editor.createEl('p', { text: t('hint') })
@@ -284,6 +329,12 @@ class Options extends PluginSettingTab {
     const updateExamples = createExamples(editor)
     const footer = editor.createDiv('smm-delete')
     button(footer, t('remove'), () => {
+      clearTimeout(this.undoTimer)
+      this.deleted = { index: i, previous: rule }
+      this.undoTimer = setTimeout(() => {
+        this.deleted = null
+        this.undoButton?.remove()
+      }, 8000)
       rules.splice(i, 1)
       update(i)
     }).addClass('mod-warning')

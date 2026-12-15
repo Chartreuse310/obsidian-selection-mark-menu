@@ -79,9 +79,11 @@ async function run() {
   checkArrows('上移', '下移')
   assert.ok(arrow('down').disabled)
   arrow('up').onclick()
+  await plugin.flush()
   assert.equal(plugin.saved.rules[0].name, '重点')
   assert.ok(arrow('up').disabled)
   arrow('down').onclick()
+  await plugin.flush()
   assert.equal(plugin.saved.rules[0].name, '小字')
   language = 'en'
   plugin.tab.display()
@@ -100,10 +102,16 @@ async function run() {
   plugin.tab.display()
   assert.ok(has('小字') && has('重点'))
   click('删除')
+  click('撤销删除')
+  await plugin.flush()
+  assert.deepEqual(plugin.saved.rules, saved.rules)
   click('删除')
+  click('删除')
+  await plugin.flush()
   assert.equal(plugin.saved.rules.length, 0)
   click('添加')
   click('未命名 · 已隐藏')
+  await plugin.flush()
   assert.equal(plugin.saved.rules.length, 1)
   language = 'en'
   plugin.tab.display()
@@ -113,6 +121,18 @@ async function run() {
   assert.ok(has('Click “Add” to create your first mark.'))
   assert.ok(arrow('up').disabled && arrow('down').disabled)
   click('Add')
+  assert.ok(has('Undo Delete'))
+  await plugin.flush()
+  const writes = []
+  plugin.saveData = async data => { writes.push(data) }
+  const name = byTag('input')[0]
+  name.change('a')
+  name.change('ab')
+  name.change('abc')
+  assert.equal(writes.length, 0)
+  plugin.tab.hide()
+  await plugin.flush()
+  assert.deepEqual(writes.map(d => d.rules[0].name), ['abc'])
   const legacy = [{ name: '小字', before: '【', after: '】' }]
   plugin.loadData = () => ({ rules: structuredClone(legacy) })
   await plugin.onload()
