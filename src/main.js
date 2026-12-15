@@ -493,7 +493,7 @@ class Options extends PluginSettingTab {
       updateExamples(rule.before + t('sample') + rule.after)
     }
     for (const [key, label] of Object.entries({ name: t('label'), before: t('prefix'), after: t('suffix') })) {
-      new Setting(editor).setName(label).addText(input => input.setValue(key === 'name' ? labelOf(rule) : rule[key]).onChange(value => {
+      new Setting(editor).setClass('smm-field').setName(label).addText(input => input.setValue(key === 'name' ? labelOf(rule) : rule[key]).onChange(value => {
         if (key === 'name') delete rule.defaultKey
         rule[key] = value
         refresh()

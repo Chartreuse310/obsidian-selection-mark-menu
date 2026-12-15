@@ -28,13 +28,13 @@
 .smm-list button[aria-pressed="true"] { background: var(--background-modifier-active-hover); color: var(--text-accent); }
 .smm-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
 .smm-actions .mod-cta { margin-left: auto; }
-.smm-editor .setting-item:has(input[type="text"]) {
+.smm-editor .setting-item.smm-field {
   display: grid;
   grid-template-columns: min(6.5em, 38%) minmax(0, 1fr);
-  column-gap: 12px;
+  gap: 0 12px;
   align-items: center;
 }
-.smm-editor .setting-item:has(input[type="text"]) .setting-item-info {
+.smm-editor .setting-item.smm-field .setting-item-info {
   min-width: 0;
   margin: 0;
 }

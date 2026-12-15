@@ -11,4 +11,6 @@ for (const file of files) copyFileSync(file, folder + '/' + file)
 if (process.platform === 'win32') {
   execFileSync('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command',
     'Compress-Archive -LiteralPath selection-mark-menu -DestinationPath selection-mark-menu.zip -Force -ErrorAction Stop'])
+} else {
+  execFileSync('zip', ['-q', '-X', '-FS', folder + '.zip', ...files.map(file => folder + '/' + file)])
 }

@@ -20,7 +20,7 @@
 
 ## 安装与更新
 
-适用于 Obsidian 桌面版 1.5.0 及以上版本。将安装包解压至笔记库的 `.obsidian/plugins/`，确保 `selection-mark-menu/` 下直接包含 `main.js`、`manifest.json`、`styles.css` 和 `LICENSE`。也可从源码目录手动复制这四个文件。重新加载 Obsidian，在第三方插件中启用 Selection Mark Menu。更新时保留原有的 `data.json`。
+适用于 Obsidian 桌面版 1.5.0 及以上版本。将安装包解压至笔记库的 `.obsidian/plugins/`，确保 `selection-mark-menu/` 下直接包含 `main.js`、`manifest.json`、`styles.css` 和 `LICENSE`。也可从[最新发布页](https://github.com/Chartreuse310/obsidian-selection-mark-menu/releases/latest)单独下载这四个文件。重新加载 Obsidian，在第三方插件中启用 Selection Mark Menu。更新时保留原有的 `data.json`。
 
 原生彩色高亮需要 [Obsidian 1.14.0](https://obsidian.md/changelog/2026-09-02-desktop-v1.14.0/) 或更高版本。旧版以普通高亮显示并保留彩色圆点。常用行内格式逐行标注，保留缩进和空行。自定义块级前后缀仍包裹整个选区。
 

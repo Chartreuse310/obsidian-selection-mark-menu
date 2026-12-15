@@ -1,7 +1,7 @@
 {
   "id": "selection-mark-menu",
   "name": "Selection Mark Menu",
-  "version": "0.2.1",
+  "version": "0.2.2",
   "minAppVersion": "1.5.0",
   "description": "Wrap selected text with custom prefixes and suffixes from a pop-up menu.",
   "author": "Chartreuse310",

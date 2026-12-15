@@ -12,4 +12,12 @@ assert.match(fs.readFileSync('LICENSE', 'utf8'), /Version 3, 29 June 2007/)
 for (const file of ['README.md', 'README.zh-CN.md', 'CHANGELOG.md', 'main.js', 'styles.css']) {
   assert.ok(fs.statSync(file).size > 0)
 }
+for (const file of ['main.js', 'styles.css']) {
+  assert.equal(fs.readFileSync(file, 'utf8'), fs.readFileSync('src/' + file, 'utf8').replaceAll('\r\n', '\n'))
+}
+const css = fs.readFileSync('styles.css', 'utf8')
+assert.doesNotMatch(css, /:has\(|column-gap\s*:/)
+assert.match(css, /\.setting-item\.smm-field/)
+assert.equal(require('./package-lock.json').packages[''].version, meta.version)
+assert.ok(fs.readFileSync('CHANGELOG.md','utf8').includes('## ' + meta.version + ' '))
 console.log('Package checks passed')

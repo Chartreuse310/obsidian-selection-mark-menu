@@ -1,0 +1,61 @@
+name: Release
+on:
+  push:
+    tags: ['[0-9]+.[0-9]+.[0-9]+']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+      id-token: write
+      attestations: write
+      artifact-metadata: write
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: '22'
+      - name: Validate tag and extract release notes
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REF_NAME" = "$(node -p 'require("./manifest.json").version')"
+          awk -v tag="$GITHUB_REF_NAME" '/^## / { active = ($2 == tag); next } active' CHANGELOG.md > "$RUNNER_TEMP/notes.md"
+          grep -q '^-' "$RUNNER_TEMP/notes.md"
+      - run: npm ci --ignore-scripts
+      - run: npm run package
+      - name: Stage only the verified distribution files
+        run: |
+          mkdir release
+          cp selection-mark-menu/{main.js,manifest.json,styles.css,LICENSE} selection-mark-menu.zip release/
+          unzip -t release/selection-mark-menu.zip
+      - name: Attest the five release assets
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4
+        with:
+          subject-path: release/*
+      - name: Verify draft downloads before publishing
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          tag="$GITHUB_REF_NAME"
+          test "$(gh api "repos/$GH_REPO/commits/$tag" --jq .sha)" = "$(git rev-parse HEAD)"
+          gh release create "$tag" release/* --verify-tag --draft --title "Selection Mark Menu $tag" --notes-file "$RUNNER_TEMP/notes.md"
+          gh release download "$tag" --dir "$RUNNER_TEMP/download"
+          for file in release/*; do
+            copy="$RUNNER_TEMP/download/$(basename "$file")"
+            cmp "$file" "$copy"
+            gh attestation verify "$copy" --repo "$GH_REPO" --signer-workflow "$GH_REPO/.github/workflows/release.yml" --source-digest "$(git rev-parse HEAD)"
+          done
+          gh release edit "$tag" --draft=false --latest

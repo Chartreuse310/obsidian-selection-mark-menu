@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.2.2 — 2026-12-15
+
+- Keep settings fields aligned with dedicated CSS classes and standard grid spacing.
+- Add a reproducible build and automated release verification with GitHub artifact attestations.
+
 ## 0.2.1 — 2026-12-15
 
 - Simplified bilingual settings controls and aligned rule fields.

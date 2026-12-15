@@ -4,3 +4,5 @@ selection-mark-menu/
 node_modules/
 .DS_Store
 *.log
+/main.js
+/styles.css

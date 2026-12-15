@@ -15,6 +15,7 @@ class Element {
 }
 class Setting {
   constructor(el) { this.el = el }
+  setClass(cls) { assert.equal(cls, 'smm-field'); return this }
   setName() { return this }
   addText(fn) { fn({ setValue: () => ({ onChange: f => this.el.createEl('input').change = f }) }) }
 
