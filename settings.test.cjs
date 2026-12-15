@@ -23,8 +23,9 @@ let modern = true
 let language = 'zh-CN'
 global.document = { addEventListener() {}, removeEventListener() {} }
 const mock = {}
-new Function('require', 'module', require('fs').readFileSync('main.js', 'utf8'))(
-  () => ({ Plugin: class {}, PluginSettingTab: class {}, Setting, requireApiVersion: () => modern, setIcon: (el, icon) => { el.icon = icon }, getLanguage: () => language }), mock)
+const renderer = {}
+new Function('require', 'module', require('fs').readFileSync('main.js', 'utf8') + '\nmodule.exports.previewTests = {canRenderSample, renderReading} ')(
+  () => ({ Plugin: class {}, PluginSettingTab: class {}, Setting, Component: class {}, MarkdownRenderer: renderer, requireApiVersion: () => modern, setIcon: (el, icon) => { el.icon = icon }, getLanguage: () => language }), mock)
 const root = new Element()
 const plugin = Object.assign(new mock.exports(), {
   loadData() {}, registerEvent() {}, app: { workspace: { iterateAllLeaves() {}, on() {} } }, saveData(data) { this.saved = structuredClone(data) },
@@ -138,6 +139,32 @@ async function run() {
   await plugin.onload()
   assert.ok(has('小字') && has('【Selected text】'))
   assert.deepEqual(plugin.rules, legacy)
+  const { canRenderSample, renderReading } = mock.exports.previewTests
+  assert.ok(canRenderSample('==🟢Selected text=='))
+  assert.ok(canRenderSample('<small>Selected text</small>'))
+  assert.ok(!canRenderSample('![](https://example.org)Selected text'))
+  assert.ok(!canRenderSample('<small class="custom">Selected text</small>'))
+  const pending = []
+  renderer.render = async (_, text, el) => {
+    el.textContent = text
+    el.childNodes = [text]
+    await new Promise(resolve => pending.push(resolve))
+  }
+  const target = {
+    ownerDocument: { createElement: () => ({}) }, isConnected: true,
+    replaceChildren(text) { this.result = text }
+  }
+  let children = 0
+  const host = { addChild() { children++ }, removeChild() { children-- } }
+  const first = renderReading(host, target, 'old')
+  target.previewText = 'new'
+  const last = renderReading(host, target, 'new')
+  pending[1]()
+  await last
+  pending[0]()
+  await first
+  assert.equal(target.result, 'new')
+  assert.equal(children, 0)
   console.log('Settings and language checks passed')
 }
 run().catch(e => { console.error(e); process.exitCode = 1 })

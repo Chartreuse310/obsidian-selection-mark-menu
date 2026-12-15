@@ -1,4 +1,4 @@
-const { Plugin, MarkdownView, Menu, PluginSettingTab, Setting, getLanguage, setIcon, Notice, requireApiVersion } = require('obsidian')
+const { Plugin, MarkdownView, Menu, PluginSettingTab, Setting, getLanguage, setIcon, Notice, requireApiVersion, MarkdownRenderer, Component } = require('obsidian')
 
 const messages = {
   undo: ["撤销删除","Undo Delete"],
@@ -264,7 +264,38 @@ function renderInline(container, source, editing) {
   node.setText(text)
 }
 
-function createExamples(editor) {
+// Restrict host rendering to known wrappers around the fixed sample.
+// Unknown text, embeds and HTML attributes stay in the inert fallback.
+function canRenderSample(source) {
+  let text = source
+  for (let depth = 0; depth < 12; depth++) {
+    if (text === t('sample')) return true
+    const pair = inlineMarks.find(([a, b]) => text.startsWith(a) && text.endsWith(b) && text.length > a.length + b.length)
+    if (!pair) return false
+    text = text.slice(pair[0].length, -pair[1].length)
+    if (pair[0] === '==' && highlightColors.has(text.slice(0, 2))) text = text.slice(2).replace(/^\uFE0F/, '')
+  }
+  return false
+}
+
+async function renderReading(plugin, reading, text) {
+  const target = reading.ownerDocument.createElement('div')
+  const owner = new Component()
+  plugin.addChild(owner)
+  try {
+    await MarkdownRenderer.render(plugin.app, text, target, '', owner)
+    if (plugin.closed || !reading.isConnected || reading.previewText !== text) return
+    const content = target.childElementCount === 1 && target.firstElementChild.tagName === 'P'
+      ? target.firstElementChild : target
+    if (content.textContent.trim()) reading.replaceChildren(...content.childNodes)
+  } catch {
+    // The inline fallback is already visible.
+  } finally {
+    if (!plugin.closed) plugin.removeChild(owner)
+  }
+}
+
+function createExamples(editor, plugin) {
   editor.createEl('h4', { text: t('output') })
   const group = editor.createDiv('smm-examples')
   const mode = key => {
@@ -279,9 +310,14 @@ function createExamples(editor) {
   const editing = mode('editing')
   const reading = mode('reading')
   return text => {
+    if (reading.previewText === text) return
+    reading.previewText = text
     source.setText(text)
     renderInline(editing, text, true)
     renderInline(reading, text, false)
+    if (plugin && MarkdownRenderer?.render && reading.ownerDocument && canRenderSample(text)) {
+      void renderReading(plugin, reading, text)
+    }
   }
 }
 
@@ -373,7 +409,7 @@ class Options extends PluginSettingTab {
         return save()
       }))
     }
-    const updateExamples = createExamples(editor)
+    const updateExamples = createExamples(editor, this.plugin)
     const footer = editor.createDiv('smm-delete')
     button(footer, t('remove'), () => {
       clearTimeout(this.undoTimer)
