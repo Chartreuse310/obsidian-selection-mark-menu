@@ -99,6 +99,21 @@ async function run() {
   listeners.beforeinput({})
   await pending
   assert.equal(shown, false)
+  // A command can replace text via the editor API without any DOM input event.
+  for (const shortcut of [{key:'b',ctrlKey:true}, {key:'k',metaKey:true}, {key:'1',altKey:true}]) {
+    await select('selected')
+    listeners.keydown(shortcut)
+    events['editor-change']({}, {})
+    assert.ok(shown, 'another editor must not close the menu')
+    events['editor-change'](view.editor, view)
+    assert.equal(shown, false, 'command edits dismiss the menu')
+    items[0].click()
+    assert.equal(output, null, 'a dismissed menu cannot apply a stale rule')
+  }
+  const pendingCommand = select('pending')
+  events['editor-change'](view.editor, view)
+  await pendingCommand
+  assert.equal(shown, false)
   const secondary = {}
   const doc = {
     addEventListener(k, f) { assert.ok(!secondary[k]); secondary[k] = f },
@@ -116,6 +131,12 @@ async function run() {
   assert.equal(plugin.menu.doc, doc)
   listeners.input({})
   assert.equal(shown, true)
+  events['editor-change'](view.editor, view)
+  assert.equal(shown, false)
+  secondary.mousedown(event)
+  secondary.mouseup(event)
+  await new Promise(resolve => setTimeout(resolve, 10))
+  assert.ok(shown)
   secondary.compositionstart({})
   assert.equal(shown, false)
   events['window-close'](null, other)

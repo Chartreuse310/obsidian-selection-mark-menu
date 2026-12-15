@@ -117,6 +117,10 @@ module.exports = class SelectionMenu extends Plugin {
     this.documents = new Map()
     this.bindDocument(document)
     const workspace = this.app.workspace
+    // Hotkeys and plugins may edit via the Editor API without a DOM input event.
+    this.registerEvent(workspace.on('editor-change', editor => {
+      if (this.selectionOwner?.editor === editor) this.selectionOwner.dismiss()
+    }))
     workspace.iterateAllLeaves(leaf => this.bindDocument(leaf.view.containerEl.ownerDocument))
     this.registerEvent(workspace.on('window-open', (_, win) => this.bindDocument(win.document)))
     this.registerEvent(workspace.on('window-close', (_, win) => this.documents.get(win.document)?.()))
@@ -139,12 +143,14 @@ module.exports = class SelectionMenu extends Plugin {
       const { file, editor } = view
       const current = () => !this.closed && this.app.workspace.getActiveViewOfType(MarkdownView) === view &&
         view.file === file && view.editor === editor && view.getMode() === 'source'
+      this.selectionOwner?.dismiss()
+      this.selectionOwner = { editor, dismiss }
       clearTimeout(timer)
       timer = setTimeout(() => {
-        if (!current()) return
+        if (!current()) return dismiss()
         const selection = snapshot(view.editor)
         const rules = this.rules.filter(r => labelOf(r).trim() && (r.before || r.after))
-        if (!selection || !rules.length) return
+        if (!selection || !rules.length) return dismiss()
         this.menu?.hide()
         this.menuDoc = doc
         const menu = this.menu = new Menu()
@@ -162,6 +168,7 @@ module.exports = class SelectionMenu extends Plugin {
     const dismiss = () => {
       clearTimeout(timer)
       started = null
+      if (this.selectionOwner?.dismiss === dismiss) this.selectionOwner = null
       if (this.menuDoc !== doc) return
       const menu = this.menu
       this.menu = null

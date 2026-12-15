@@ -8,7 +8,7 @@
 - Guard against stale selections, invalid rules and writes after switching notes or closing windows.
 - Handle multiline marks, toggle complete pairs, and keep ordinary highlights on older hosts.
 - Support pop-out windows, coalesce saves, allow undoing the last deletion and render supported reading samples with Obsidian.
-- Dismiss the selection menu when typing, composing, pasting, cutting or deleting text.
+- Dismiss the selection menu when typing, composing, pasting, cutting, deleting or editing via a shortcut or plugin command.
 
 ## 0.2.0 — 2026-12-15
 
