@@ -1,0 +1,56 @@
+const assert = require('node:assert/strict')
+let items, shown
+class Menu {
+  addItem(cb) {
+    const item = { setTitle(title) { this.title = title; return this }, onClick(fn) { this.click = fn } }
+    cb(item)
+    items.push(item)
+  }
+  showAtPosition() { shown = true }
+  hide() {}
+}
+const moduleMock = {}
+new Function('require','module',require('fs').readFileSync('main.js','utf8'))(
+  () => ({ Plugin: class {}, PluginSettingTab: class {}, Menu }), moduleMock)
+global.document = {}
+const listeners = {}
+let text, output, count
+const view = { getMode: () => 'source', containerEl: { contains: () => true },
+  editor: { getSelection: () => text, listSelections: () => Array(count),
+    getCursor: key => key, replaceRange: value => output = value, focus() {} } }
+const plugin = Object.assign(new moduleMock.exports(), {
+  loadData() {}, addSettingTab() {}, registerDomEvent(_, k, fn) { listeners[k] = fn },
+  app: { workspace: { getActiveViewOfType: () => view } }
+})
+async function select(value, n = 1, button = 0) {
+  text = value
+  count = n
+  shown = false
+  items = []
+  output = null
+  const event = { button, target: { closest: () => true } }
+  listeners.mousedown(event)
+  listeners.mouseup(event)
+  await new Promise(resolve => setTimeout(resolve, 10))
+}
+async function run() {
+  await plugin.onload()
+  await select('内容')
+  assert.ok(shown)
+  items[0].click()
+  assert.equal(output, '<small>内容</small>')
+  items[1].click()
+  assert.equal(output, '==🟢内容==')
+  await select('旧')
+  text = '新'
+  items[0].click()
+  assert.equal(output, null)
+  for (const args of [[' '], ['多', 2], ['右', 1, 2]]) {
+    await select(...args)
+    assert.equal(shown, false)
+  }
+  plugin.onunload()
+  console.log('6 checks passed')
+}
+run().catch(e => { console.error(e); process.exitCode = 1 })
+
