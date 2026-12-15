@@ -9,7 +9,7 @@
 - Handle multiline marks, toggle complete pairs, and keep ordinary highlights on older hosts.
 - Support pop-out windows, coalesce saves, allow undoing the last deletion and render supported reading samples with Obsidian.
 - Dismiss the selection menu when typing, composing, pasting, cutting, deleting or editing via a shortcut or plugin command.
-- Change existing highlight colors without nesting delimiters, including selections with multiple spans.
+- Change existing highlight colors without nesting delimiters, including multiple spans and multiline selections with hidden outer delimiters.
 
 ## 0.2.0 — 2026-12-15
 

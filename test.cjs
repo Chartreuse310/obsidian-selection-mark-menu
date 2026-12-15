@@ -88,6 +88,18 @@ async function run() {
     items[index].click()
     assert.equal(output, expected, input)
   }
+  const colors = ['', '🔴', '🟠', '🟡', '🟢', '🔵', '🟣']
+  const previousRules = plugin.rules
+  plugin.rules = colors.map(dot => ({ name: dot || 'plain', before: '==' + dot, after: '==' }))
+  for (const from of colors) {
+    for (const [index, to] of colors.entries()) {
+      await select('==' + from + '内容==')
+      items[index].click()
+      assert.equal(output, from === to ? '内容' : '==' + to + '内容==', from + ' -> ' + to)
+    }
+  }
+  plugin.rules = previousRules
+  console.log('49 highlight conversions passed')
   const originalEditor = view.editor
   let range
   view.editor = {...originalEditor,
@@ -102,6 +114,36 @@ async function run() {
   await select('ab')
   items[1].click()
   assert.equal(output, null)
+  // Brackets delimit the visible selection. Assert the entire resulting note.
+  for (const [fixture, expected] of [
+    ['x==🔴[aa== and ==🔵bb]==y', 'x==🟢aa== and ==🟢bb==y'],
+    ['x==🟢[aa== and ==🟢bb]==y', 'xaa and bby'],
+    ['x[==🔴aa== and ==🔵bb]==y', 'x==🟢aa== and ==🟢bb==y'],
+    ['x==🔴[aa== and ==🔵bb==]y', 'x==🟢aa== and ==🟢bb==y'],
+    ['x==🔴[aa==\n\n- ==🔵bb]==y', 'x==🟢aa==\n\n- ==🟢bb==y'],
+    ['x==🔴a[a== and ==🔵bb]==y', null],
+    ['x==🔴[aa== and ==🔵b]b==y', null],
+    ['x=[=🔴aa== and ==🔵bb=]=y', null],
+    ['x==🔴[aa== and ==broken==🔵bb]==y', null]
+  ]) {
+    const start = fixture.indexOf('[')
+    const end = fixture.indexOf(']') - 1
+    const note = fixture.replace('[','').replace(']','')
+    const lines = note.split('\n')
+    const pos = offset => {
+      const rows = note.slice(0, offset).split('\n')
+      return {line: rows.length - 1, ch: rows.at(-1).length}
+    }
+    const offset = p => lines.slice(0,p.line).reduce((n,line) => n + line.length + 1,0) + p.ch
+    view.editor = {...originalEditor,
+      getLine: n => lines[n],
+      getCursor: key => pos(key === 'from' ? start : end),
+      replaceRange(value,a,b) { output = note.slice(0,offset(a)) + value + note.slice(offset(b)) }
+    }
+    await select(note.slice(start,end))
+    items[1].click()
+    assert.equal(output, expected, fixture)
+  }
   view.editor = originalEditor
   await select('旧')
   text = '新'

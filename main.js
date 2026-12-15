@@ -141,17 +141,19 @@ function highlightRange(editor, selection) {
   const left = editor.getLine(from.line).slice(0, from.ch)
   const right = editor.getLine(to.line).slice(to.ch)
   const inside = value => value.split('==').length % 2 === 0
-  if (!inside(left) && !inside(right)) return selection
-  // Live Preview can hide the opening color and both delimiters.
-  const start = left.lastIndexOf('==')
-  const opening = left.slice(start)
-  if (from.line !== to.line || !inside(left) || !inside(right) ||
-      !right.startsWith('==') || !isHighlight({before: opening, after: '=='}) ||
-      text.includes('==') || left.endsWith('\\' + opening)) return null
+  // Expand either edge independently, but never include unselected prose.
+  // Interior delimiters (including those on different lines) remain intact.
+  if ((left.endsWith('=') && text.startsWith('=')) ||
+      (text.endsWith('=') && right.startsWith('='))) return null
+  const opening = inside(left) ? left.slice(left.lastIndexOf('==')) : ''
+  const closing = inside(right) ? '==' : ''
+  if (opening && (!isHighlight({ before: opening, after: '==' }) ||
+      left.endsWith('\\' + opening))) return null
+  if (closing && !right.startsWith('==')) return null
   return {
-    from: { line: from.line, ch: start },
-    to: { line: to.line, ch: to.ch + 2 },
-    text: opening + text + '=='
+    from: { line: from.line, ch: from.ch - opening.length },
+    to: { line: to.line, ch: to.ch + closing.length },
+    text: opening + text + closing
   }
 }
 
