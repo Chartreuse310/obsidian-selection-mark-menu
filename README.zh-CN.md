@@ -4,10 +4,17 @@
 
 在 Obsidian 桌面端主窗口选中文字，松开鼠标左键，即可在指针旁的纵向菜单中选择标注。按 Esc 关闭菜单，按 Ctrl+Z 或 Cmd+Z 撤销编辑。
 
-| 菜单项 | 写入笔记的内容 |
-| --- | --- |
-| 小字 | `<small>内容</small>` |
-| 🟢 高亮 | `==🟢内容==` |
+## 英文菜单范例 · 论文阅读
+
+将默认的「小字」和「🟢 高亮」改成下表第一、第三项，再添加其余三项并调整顺序。蓝色标出想进一步了解的问题，红色标出对论证的疑惑。
+
+| 英文菜单名 | 前缀 | 后缀 | 写入示例 |
+| --- | --- | --- | --- |
+| 🤏 Small Text | `<small>` | `</small>` | `<small>See Appendix A.</small>` |
+| 🟣 Opinion | `==🟣` | `==` | `==🟣The sample is too small.==` |
+| 🟢 Information | `==🟢` | `==` | `==🟢The study included 24 people.==` |
+| 🔵 Explore Further | `==🔵` | `==` | `==🔵How were participants recruited?==` |
+| 🔴 Doubt | `==🔴` | `==` | `==🔴Can we generalize these findings?==` |
 
 ## 安装与更新
 

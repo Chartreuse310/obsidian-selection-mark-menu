@@ -4,10 +4,17 @@
 
 Select text with the mouse in Obsidian’s main desktop window. Release the left button to open a vertical menu beside the pointer. Choose a rule to wrap the selection, or press Esc to dismiss it. The interface is in Chinese.
 
-| Menu item | Result |
-| --- | --- |
-| 小字 | `<small>example</small>` |
-| 🟢 高亮 | `==🟢example==` |
+## Example menu for reading research papers
+
+The plugin starts with two rules (小字 and 🟢 高亮). Rename those rules and add three more to create this English menu. Use blue for a topic to explore and red for a claim you question.
+
+| Menu label | Prefix | Suffix | Example output |
+| --- | --- | --- | --- |
+| 🤏 Small Text | `<small>` | `</small>` | `<small>See Appendix A.</small>` |
+| 🟣 Opinion | `==🟣` | `==` | `==🟣The sample is too small.==` |
+| 🟢 Information | `==🟢` | `==` | `==🟢The study included 24 people.==` |
+| 🔵 Explore Further | `==🔵` | `==` | `==🔵How were participants recruited?==` |
+| 🔴 Doubt | `==🔴` | `==` | `==🔴Can we generalize these findings?==` |
 
 ## Install
 
