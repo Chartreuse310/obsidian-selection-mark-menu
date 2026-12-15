@@ -73,6 +73,10 @@
   margin: 0;
   cursor: default;
 }
+/* Obsidian sets width: 0 for flex sizing in the full editor. This preview uses block layout. */
+.smm-examples .smm-result.markdown-source-view.mod-cm6 .cm-content {
+  width: auto;
+}
 .smm-examples .highlight-swatch { display: inline-block; }
 .smm-examples .cm-highlight-color-widget { pointer-events: none; }
 .smm-result small { font-size: smaller; }
