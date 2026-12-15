@@ -66,14 +66,34 @@ function inlinePair({before, after}) {
 }
 
 function formatSelection(text, rule) {
-  const wrap = value => rule.before + value + rule.after
-  if (!inlinePair(rule)) return wrap(text)
-  // Preserve blank lines, list markers, quotes, indentation and trailing spaces.
-  return text.replace(/[^\r\n]+/g, line => {
+  const { before, after } = rule
+  const pair = inlinePair(rule)
+  // Only remove complete, unambiguous pairs. Literal words and one-sided rules
+  // may be ordinary prose, so they only ever insert text.
+  const unwrap = value => {
+    if (!before || !after || !value.startsWith(before) || !value.endsWith(after)) return null
+    if (!pair && !(/^[^\p{L}\p{N}\s]/u.test(before) && /[^\p{L}\p{N}\s]$/u.test(after))) return null
+    const inner = value.slice(before.length, -after.length)
+    if (!inner.trim() || inner.includes(pair?.[0] ?? before) || inner.includes(after)) return null
+    if (before === '==' && highlightColors.has(inner.slice(0, 2))) return null
+    return inner
+  }
+  if (!pair) return unwrap(text) ?? before + text + after
+  // Preserve line endings and Markdown block prefixes. Only toggle off when
+  // every selected nonblank body already carries this same mark.
+  const lines = text.split(/(\r\n|\n|\r)/)
+  const parts = []
+  for (let i = 0; i < lines.length; i += 2) {
+    const line = lines[i]
     const prefix = line.match(/^[ \t]*(?:>[ \t]*)*(?:(?:#{1,6}|[-+*]|\d+[.)])[ \t]+(?:\[[ xX]\][ \t]+)?)?/)[0]
     const body = line.slice(prefix.length).trimEnd()
-    return body ? prefix + wrap(body) + line.slice(prefix.length + body.length) : line
-  })
+    if (body) parts.push({ i, prefix, body, tail: line.slice(prefix.length + body.length), inner: unwrap(body) })
+  }
+  const remove = parts.every(part => part.inner !== null)
+  for (const { i, prefix, body, tail, inner } of parts) {
+    lines[i] = prefix + (remove ? inner : inner === null ? before + body + after : body) + tail
+  }
+  return lines.join('')
 }
 
 function apply(editor, selection, rule) {

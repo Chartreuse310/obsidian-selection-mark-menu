@@ -59,6 +59,18 @@ async function run() {
   await select('a\n\nb')
   items[2].click()
   assert.equal(output, '<div>a\n\nb</div>')
+  plugin.rules.push({name:'literal', before:'a', after:'b'})
+  for (const [input, index, expected] of [
+    ['<small>内容</small>', 0, '内容'],
+    ['==🟢a==\n\n- ==🟢b==', 1, 'a\n\n- b'],
+    ['==🟢a==\nb', 1, '==🟢a==\n==🟢b=='],
+    ['<div>a\n\nb</div>', 2, 'a\n\nb'],
+    ['a normal b', 3, 'aa normal bb']
+  ]) {
+    await select(input)
+    items[index].click()
+    assert.equal(output, expected)
+  }
   await select('旧')
   text = '新'
   items[0].click()
