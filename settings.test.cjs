@@ -16,7 +16,6 @@ class Element {
 class Setting {
   constructor(el) { this.el = el }
   setName() { return this }
-  setDesc() { return this }
   addText(fn) { fn({ setValue: () => ({ onChange: f => this.el.createEl('input').change = f }) }) }
   addButton(fn) {
     const b = this.el.createEl('button')

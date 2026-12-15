@@ -28,8 +28,23 @@
 .smm-list button[aria-pressed="true"] { background: var(--background-modifier-active-hover); color: var(--text-accent); }
 .smm-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
 .smm-actions .mod-cta { margin-left: auto; }
+.smm-editor .setting-item:has(input[type="text"]) {
+  display: grid;
+  grid-template-columns: min(6.5em, 38%) minmax(0, 1fr);
+  column-gap: 12px;
+  align-items: center;
+}
+.smm-editor .setting-item:has(input[type="text"]) .setting-item-info {
+  min-width: 0;
+  margin: 0;
+}
 .smm-editor .setting-item-control { min-width: 0; }
-.smm-editor input[type="text"] { width: 100%; min-width: 0; }
+.smm-editor input[type="text"] {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  max-width: none;
+}
 .smm-editor .smm-example { display: block; padding: 12px; margin: 8px 0 16px; white-space: pre-wrap; overflow-wrap: anywhere; }
 @container (max-width: 520px) {
   .smm-grid { grid-template-columns: minmax(0, 1fr); }

@@ -17,7 +17,6 @@ const messages = {
   prefix: ["前缀","Prefix"],
   suffix: ["后缀","Suffix"],
   output: ["写入笔记的内容","Text inserted into the note"],
-  help: ["名称为空或前后缀都为空时，该项不会出现在划词菜单中。","A mark is hidden if its label is blank or both its prefix and suffix are empty."],
   remove: ["删除","Delete"]
 }
 
@@ -160,7 +159,7 @@ class Options extends PluginSettingTab {
     }
     editor.createDiv({ cls: 'setting-item-description', text: t('output') })
     const example = editor.createEl('code', { cls: 'smm-example' })
-    new Setting(editor).setDesc(t('help'))
+    new Setting(editor)
       .addButton(b => b.setButtonText(t('remove')).setWarning().onClick(() => {
         rules.splice(i, 1)
         update(i)
