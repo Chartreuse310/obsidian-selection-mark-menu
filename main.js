@@ -97,6 +97,32 @@ const inlineMarks = [
     .map(tag => ['<' + tag + '>', '</' + tag + '>', tag])
 ]
 
+const highlightColors = new Map([
+  ['🔴', 'red'], ['🟠', 'orange'], ['🟡', 'yellow'],
+  ['🟢', 'green'], ['🔵', 'blue'], ['🟣', 'purple']
+])
+
+function highlightNode(parent, color, editing) {
+  if (!editing) {
+    const mark = parent.createEl('mark')
+    if (color) mark.setAttribute('data-highlight', color)
+    return mark
+  }
+
+  const cls = color ? 'cm-highlight cm-highlight-' + color : 'cm-highlight'
+  const formatting = cls + ' cm-formatting cm-formatting-highlight'
+  parent.createEl('span', { cls: formatting + ' cm-formatting-highlight-start', text: '==' })
+  if (color) {
+    const widget = parent.createEl('span', { cls: 'cm-highlight-color-widget' })
+    widget.setAttribute('data-highlight', color)
+    const swatch = widget.createEl('span', { cls: 'highlight-swatch' })
+    swatch.setAttribute('data-highlight', color)
+  }
+  const body = parent.createEl('span', { cls })
+  parent.createEl('span', { cls: formatting + ' cm-formatting-highlight-end', text: '==' })
+  return body
+}
+
 function renderInline(container, source, editing) {
   container.empty()
   let node = container
@@ -106,6 +132,13 @@ function renderInline(container, source, editing) {
       text.startsWith(open) && text.endsWith(close) && text.length > open.length + close.length)
     if (!pair) break
     const [open, close, tag] = pair
+    if (open === '==') {
+      text = text.slice(2, -2)
+      const color = highlightColors.get(text.slice(0, 2))
+      if (color) text = text.slice(2).replace(/^\uFE0F/, '')
+      node = highlightNode(node, color, editing)
+      continue
+    }
     if (editing) node.createEl('span', { cls: 'smm-delimiter', text: open })
     const inner = node.createEl(tag)
     if (editing) node.createEl('span', { cls: 'smm-delimiter', text: close })
@@ -122,7 +155,10 @@ function createExamples(editor) {
   const mode = key => {
     const row = group.createDiv('smm-mode')
     row.createEl('span', { cls: 'smm-mode-label', text: t(key) })
-    return row.createEl(key === 'source' ? 'code' : 'div', { cls: 'smm-result' })
+    if (key === 'source') return row.createEl('code', { cls: 'smm-result' })
+    if (key === 'reading') return row.createDiv('smm-result markdown-rendered')
+    const view = row.createDiv('smm-result markdown-source-view mod-cm6 is-live-preview')
+    return view.createDiv('cm-s-obsidian').createDiv('cm-content').createDiv('cm-line')
   }
   const source = mode('source')
   const editing = mode('editing')

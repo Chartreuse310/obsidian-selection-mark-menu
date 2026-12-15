@@ -6,7 +6,7 @@ class Element {
   setAttribute(key, value) { this[key] = value }
   setText(text) { this.text = text }
   createEl(tag, opts = {}) {
-    const child = Object.assign(new Element(), { tag, text: opts.text })
+    const child = Object.assign(new Element(), { tag, cls: opts.cls, text: opts.text })
     this.children.push(child)
     return child
   }
@@ -39,13 +39,26 @@ async function run() {
   assert.equal(byTag('span').filter(e => e.text === '<small>').length, 1)
   click('🟢 高亮')
   const fields = root.all().filter(e => e.tag === 'input')
+  for (const [dot, color] of Object.entries({ '🟢':'green', '🔴':'red', '🟠':'orange', '🟡':'yellow', '🔵':'blue', '🟣':'purple' })) {
+    fields[1].change('==' + dot)
+    assert.equal(byTag('code')[0].text, '==' + dot + '选中的文字==')
+    const mark = byTag('mark')[0]
+    assert.equal(mark['data-highlight'], color)
+    assert.equal(mark.text, '选中的文字')
+    const spans = byTag('span')
+    assert.equal(spans.find(e => e.cls === 'cm-highlight cm-highlight-' + color).text, mark.text)
+    assert.equal(spans.find(e => e.cls === 'highlight-swatch')['data-highlight'], color)
+    assert.equal(spans.filter(e => e.cls?.includes('cm-highlight-' + color)).length, 3)
+  }
   fields[1].change('<img src=x>')
   assert.equal(byTag('img').length, 0)
   assert.equal(byTag('mark').length, 0)
   fields[0].change('重点')
   fields[1].change('==⭐')
   assert.equal(root.all().find(e => e.tag === 'code').text, '==⭐选中的文字==')
-  assert.deepEqual(byTag('mark').map(e => e.text), ['⭐选中的文字', '⭐选中的文字'])
+  assert.equal(byTag('mark')[0].text, '⭐选中的文字')
+  assert.equal(byTag('mark')[0]['data-highlight'], undefined)
+  assert.equal(byTag('span').find(e => e.cls === 'cm-highlight').text, '⭐选中的文字')
   assert.equal(byTag('span').filter(e => e.text === '==').length, 2)
   click('重点')
   const arrow = direction => root.all().find(e => e.icon === 'arrow-' + direction)

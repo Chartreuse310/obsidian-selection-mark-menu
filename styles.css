@@ -47,7 +47,7 @@
 }
 .smm-editor h4 { margin: 18px 0 8px; font-size: var(--font-ui-medium); }
 .smm-examples {
-  background: var(--background-secondary);
+  background: var(--background-primary);
   border-radius: var(--radius-m);
   padding: 0 12px;
 }
@@ -62,7 +62,19 @@
 .smm-mode-label { font-size: var(--font-ui-small); color: var(--text-muted); }
 .smm-result { white-space: pre-wrap; overflow-wrap: anywhere; font-family: var(--font-text); }
 .smm-mode code.smm-result { font-family: var(--font-monospace); padding: 0; background: transparent; }
-.smm-result mark { background-color: var(--text-highlight-bg); color: inherit; }
+/* Keep the host's highlight rules, without taking on full editor dimensions. */
+.smm-examples .smm-result.markdown-source-view.mod-cm6,
+.smm-examples .smm-result .cm-content,
+.smm-examples .smm-result .cm-line {
+  display: block;
+  height: auto;
+  min-height: 0;
+  padding: 0;
+  margin: 0;
+  cursor: default;
+}
+.smm-examples .highlight-swatch { display: inline-block; }
+.smm-examples .cm-highlight-color-widget { pointer-events: none; }
 .smm-result small { font-size: smaller; }
 .smm-delimiter { color: var(--text-faint); font-family: var(--font-monospace); }
 .smm-delete { display: flex; justify-content: flex-end; margin-top: 16px; }
