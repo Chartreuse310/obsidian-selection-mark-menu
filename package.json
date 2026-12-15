@@ -1,5 +1,5 @@
 {
-  "name": "obsidian-selection-menu",
+  "name": "obsidian-selection-mark-menu",
   "version": "0.1.0",
   "private": true,
   "description": "Wrap selected text with custom prefixes and suffixes from a pop-up menu.",
