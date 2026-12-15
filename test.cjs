@@ -11,7 +11,7 @@ class Menu {
 }
 const moduleMock = {}
 new Function('require','module',require('fs').readFileSync('main.js','utf8'))(
-  () => ({ Plugin: class {}, PluginSettingTab: class {}, Menu }), moduleMock)
+  () => ({ Plugin: class {}, PluginSettingTab: class {}, Notice: class {}, Menu }), moduleMock)
 global.document = {}
 const listeners = {}
 let text, output, count
@@ -53,7 +53,30 @@ async function run() {
     await select(...args)
     assert.equal(shown, false)
   }
-  plugin.onunload()
+  for (const change of ['file', 'mode', 'editor', 'position', 'unload']) {
+    view.file = { path: 'a.md' }
+    view.getMode = () => 'source'
+    view.editor.getCursor = key => key
+    await select('same')
+    if (change === 'file') view.file = { path: 'b.md' }
+    if (change === 'mode') view.getMode = () => 'preview'
+    if (change === 'editor') view.editor = { ...view.editor }
+    if (change === 'position') view.editor.getCursor = () => 'other'
+    if (change === 'unload') plugin.onunload()
+    items[0].click()
+    assert.equal(output, null, change)
+  }
+  const make = rules => Object.assign(new moduleMock.exports(), {
+    loadData: () => ({rules}), addSettingTab() {}, registerDomEvent() {}, app: plugin.app
+  })
+  const partial = make([{name:'legacy', before:'★'}])
+  await partial.onload()
+  assert.equal(partial.rules[0].after, '')
+  for (const bad of [null, {}, [null], [{name:42}], [{name:'bad',after:[]}]] ) {
+    const broken = make(bad)
+    await broken.onload()
+    assert.deepEqual(broken.rules, [])
+  }
   console.log('Editor and menu language checks passed')
 }
 run().catch(e => { console.error(e); process.exitCode = 1 })

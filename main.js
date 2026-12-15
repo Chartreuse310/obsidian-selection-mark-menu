@@ -1,6 +1,7 @@
-const { Plugin, MarkdownView, Menu, PluginSettingTab, Setting, getLanguage, setIcon } = require('obsidian')
+const { Plugin, MarkdownView, Menu, PluginSettingTab, Setting, getLanguage, setIcon, Notice } = require('obsidian')
 
 const messages = {
+  invalid: ["标注配置异常，已暂停插件。请检查 data.json 并重新启用。","Invalid mark settings. Check data.json and re-enable the plugin."],
   small: ["小字","Small Text"],
   highlight: ["🟢 高亮","🟢 Highlight"],
   preview: ["菜单预览","Menu Preview"],
@@ -38,6 +39,18 @@ const defaults = () => [
   { defaultKey: 'highlight', name: t('highlight'), before: '==🟢', after: '==' }
 ]
 
+function loadRules(data) {
+  if (data == null) return defaults()
+  if (!Array.isArray(data.rules)) throw new Error(t('invalid'))
+  return data.rules.map(rule => {
+    if (!rule || typeof rule.name !== 'string' ||
+        ['before', 'after'].some(key => rule[key] !== undefined && typeof rule[key] !== 'string')) {
+      throw new Error(t('invalid'))
+    }
+    return { before: '', after: '', ...rule }
+  })
+}
+
 function snapshot(editor) {
   if (editor.listSelections().length !== 1) return
   const text = editor.getSelection()
@@ -53,7 +66,14 @@ function apply(editor, selection, rule) {
 
 module.exports = class SelectionMenu extends Plugin {
   async onload() {
-    this.rules = (await this.loadData())?.rules ?? defaults()
+    this.rules = []
+    try {
+      this.rules = loadRules(await this.loadData())
+    } catch {
+      new Notice(t('invalid'), 10000)
+      return
+    }
+    this.closed = false
     this.addSettingTab(new Options(this.app, this))
     this.registerDomEvent(document, 'mousedown', event => {
       this.started = event.button === 0 && event.target.closest?.('.markdown-source-view .cm-content')
@@ -64,9 +84,12 @@ module.exports = class SelectionMenu extends Plugin {
       if (!start || event.button !== 0) return
       const view = this.app.workspace.getActiveViewOfType(MarkdownView)
       if (!view || view.getMode() !== 'source' || !view.containerEl.contains(start)) return
+      const { file, editor } = view
+      const current = () => !this.closed && this.app.workspace.getActiveViewOfType(MarkdownView) === view &&
+        view.file === file && view.editor === editor && view.getMode() === 'source'
       clearTimeout(this.timer)
       this.timer = setTimeout(() => {
-        if (this.app.workspace.getActiveViewOfType(MarkdownView) !== view) return
+        if (!current()) return
         const selection = snapshot(view.editor)
         const rules = this.rules.filter(r => labelOf(r).trim() && (r.before || r.after))
         if (!selection || !rules.length) return
@@ -74,7 +97,7 @@ module.exports = class SelectionMenu extends Plugin {
         const menu = this.menu = new Menu()
         for (const rule of rules) {
           menu.addItem(item => item.setTitle(labelOf(rule)).onClick(() => {
-            if (this.app.workspace.getActiveViewOfType(MarkdownView) === view)
+            if (current() && this.menu === menu)
               apply(view.editor, selection, rule)
           }))
         }
@@ -84,6 +107,7 @@ module.exports = class SelectionMenu extends Plugin {
   }
 
   onunload() {
+    this.closed = true
     clearTimeout(this.timer)
     this.menu?.hide()
   }
