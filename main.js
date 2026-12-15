@@ -1,8 +1,39 @@
-const { Plugin, MarkdownView, Menu, PluginSettingTab, Setting } = require('obsidian')
+const { Plugin, MarkdownView, Menu, PluginSettingTab, Setting, getLanguage } = require('obsidian')
+
+const messages = {
+  small: ["小字","Small Text"],
+  highlight: ["🟢 高亮","🟢 Highlight"],
+  preview: ["菜单预览","Menu Preview"],
+  up: ["上移","Move Up"],
+  down: ["下移","Move Down"],
+  add: ["添加标注","Add Mark"],
+  empty: ["暂无标注","No marks yet"],
+  hint: ["点击「添加标注」创建第一项。","Click “Add Mark” to create your first mark."],
+  settings: ["标注设置","Mark Settings"],
+  unnamed: ["未命名","Unnamed"],
+  hidden: [" · 已隐藏"," · Hidden"],
+  sample: ["选中的文字","Selected text"],
+  label: ["菜单名称","Menu Label"],
+  prefix: ["前缀","Prefix"],
+  suffix: ["后缀","Suffix"],
+  output: ["写入笔记的内容","Text inserted into the note"],
+  help: ["名称为空或前后缀都为空时，该项不会出现在划词菜单中。","A mark is hidden if its label is blank or both its prefix and suffix are empty."],
+  remove: ["删除标注","Delete Mark"]
+}
+
+function t(key) {
+  const language = getLanguage?.() || document.documentElement?.lang || 'en'
+  return messages[key][/^zh(?:[-_]|$)/i.test(language) ? 0 : 1]
+}
+
+// Only new built-ins carry a translation key. Legacy labels may be user edits.
+function labelOf(rule) {
+  return ['small', 'highlight'].includes(rule.defaultKey) ? t(rule.defaultKey) : rule.name
+}
 
 const defaults = () => [
-  { name: '小字', before: '<small>', after: '</small>' },
-  { name: '🟢 高亮', before: '==🟢', after: '==' }
+  { defaultKey: 'small', name: t('small'), before: '<small>', after: '</small>' },
+  { defaultKey: 'highlight', name: t('highlight'), before: '==🟢', after: '==' }
 ]
 
 function snapshot(editor) {
@@ -35,12 +66,12 @@ module.exports = class SelectionMenu extends Plugin {
       this.timer = setTimeout(() => {
         if (this.app.workspace.getActiveViewOfType(MarkdownView) !== view) return
         const selection = snapshot(view.editor)
-        const rules = this.rules.filter(r => r.name.trim() && (r.before || r.after))
+        const rules = this.rules.filter(r => labelOf(r).trim() && (r.before || r.after))
         if (!selection || !rules.length) return
         this.menu?.hide()
         const menu = this.menu = new Menu()
         for (const rule of rules) {
-          menu.addItem(item => item.setTitle(rule.name).onClick(() => {
+          menu.addItem(item => item.setTitle(labelOf(rule)).onClick(() => {
             if (this.app.workspace.getActiveViewOfType(MarkdownView) === view)
               apply(view.editor, selection, rule)
           }))
@@ -67,7 +98,7 @@ class Options extends PluginSettingTab {
     const grid = el.createDiv('smm-grid')
     const left = grid.createDiv()
     const editor = grid.createDiv('smm-editor')
-    left.createEl('h3', { text: '菜单预览' })
+    left.createEl('h3', { text: t('preview') })
     const list = left.createDiv('smm-list')
     const actions = left.createDiv('smm-actions')
     const button = (parent, text, click, disabled = false) => {
@@ -93,36 +124,37 @@ class Options extends PluginSettingTab {
       row.setAttribute('aria-pressed', String(j === i))
       return row
     })
-    button(actions, '上移', () => move(-1), !i)
-    button(actions, '下移', () => move(1), i >= rules.length - 1)
-    button(actions, '添加标注', () => {
+    button(actions, t('up'), () => move(-1), !i)
+    button(actions, t('down'), () => move(1), i >= rules.length - 1)
+    button(actions, t('add'), () => {
       rules.push({ name: '', before: '', after: '' })
       update(rules.length - 1)
     }).addClass('mod-cta')
     if (!rule) {
-      list.setText('暂无标注')
-      editor.createEl('p', { text: '点击「添加标注」创建第一项。' })
+      list.setText(t('empty'))
+      editor.createEl('p', { text: t('hint') })
       return
     }
-    editor.createEl('h3', { text: '标注设置' })
+    editor.createEl('h3', { text: t('settings') })
     const refresh = () => {
       rules.forEach((r, j) => {
-        const hidden = !r.name.trim() || !(r.before || r.after)
-        rows[j].setText((r.name.trim() || '未命名') + (hidden ? ' · 已隐藏' : ''))
+        const hidden = !labelOf(r).trim() || !(r.before || r.after)
+        rows[j].setText((labelOf(r).trim() || t('unnamed')) + (hidden ? t('hidden') : ''))
       })
-      example.setText(rule.before + '选中的文字' + rule.after)
+      example.setText(rule.before + t('sample') + rule.after)
     }
-    for (const [key, label] of Object.entries({ name: '菜单名称', before: '前缀', after: '后缀' })) {
-      new Setting(editor).setName(label).addText(t => t.setValue(rule[key]).onChange(value => {
+    for (const [key, label] of Object.entries({ name: t('label'), before: t('prefix'), after: t('suffix') })) {
+      new Setting(editor).setName(label).addText(input => input.setValue(key === 'name' ? labelOf(rule) : rule[key]).onChange(value => {
+        if (key === 'name') delete rule.defaultKey
         rule[key] = value
         refresh()
         return save()
       }))
     }
-    editor.createDiv({ cls: 'setting-item-description', text: '写入笔记的内容' })
+    editor.createDiv({ cls: 'setting-item-description', text: t('output') })
     const example = editor.createEl('code', { cls: 'smm-example' })
-    new Setting(editor).setDesc('名称为空或前后缀都为空时，该项不会出现在划词菜单中。')
-      .addButton(b => b.setButtonText('删除标注').setWarning().onClick(() => {
+    new Setting(editor).setDesc(t('help'))
+      .addButton(b => b.setButtonText(t('remove')).setWarning().onClick(() => {
         rules.splice(i, 1)
         update(i)
       }))

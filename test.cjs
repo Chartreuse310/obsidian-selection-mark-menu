@@ -37,6 +37,10 @@ async function run() {
   await plugin.onload()
   await select('内容')
   assert.ok(shown)
+  assert.deepEqual(items.map(i => i.title), ['Small Text', '🟢 Highlight'])
+  document.documentElement = { lang: 'zh' }
+  await select('内容')
+  assert.deepEqual(items.map(i => i.title), ['小字', '🟢 高亮'])
   items[0].click()
   assert.equal(output, '<small>内容</small>')
   items[1].click()
@@ -50,7 +54,6 @@ async function run() {
     assert.equal(shown, false)
   }
   plugin.onunload()
-  console.log('6 checks passed')
+  console.log('Editor and menu language checks passed')
 }
 run().catch(e => { console.error(e); process.exitCode = 1 })
-

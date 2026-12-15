@@ -23,14 +23,15 @@ class Setting {
     fn({ setButtonText: text => { b.text = text; return { setWarning: () => ({ onClick: f => b.onclick = f }) } } })
   }
 }
+let language = 'zh-CN'
 global.document = {}
 const mock = {}
 new Function('require', 'module', require('fs').readFileSync('main.js', 'utf8'))(
-  () => ({ Plugin: class {}, PluginSettingTab: class {}, Setting }), mock)
+  () => ({ Plugin: class {}, PluginSettingTab: class {}, Setting, getLanguage: () => language }), mock)
 const root = new Element()
 const plugin = Object.assign(new mock.exports(), {
   loadData() {}, registerDomEvent() {}, saveData(data) { this.saved = structuredClone(data) },
-  addSettingTab(tab) { tab.containerEl = root; tab.display() }
+  addSettingTab(tab) { this.tab = tab; tab.containerEl = root; tab.display() }
 })
 const click = text => root.all().find(e => e.text === text).onclick()
 async function run() {
@@ -45,12 +46,37 @@ async function run() {
   assert.equal(plugin.saved.rules[0].name, '重点')
   click('下移')
   assert.equal(plugin.saved.rules[0].name, '小字')
+  language = 'en'
+  plugin.tab.display()
+  const has = text => root.all().some(e => e.text === text)
+  assert.ok(has('Menu Preview') && has('Mark Settings') && has('Small Text'))
+  assert.ok(has('重点') && has('==⭐Selected text=='))
+  const saved = structuredClone(plugin.saved)
+  plugin.loadData = () => structuredClone(saved)
+  language = 'de'
+  await plugin.onload()
+  assert.ok(has('Small Text') && has('重点'))
+  assert.deepEqual(plugin.rules, saved.rules)
+  language = 'zh-TW'
+  plugin.tab.display()
+  assert.ok(has('小字') && has('重点'))
   click('删除标注')
   click('删除标注')
   assert.equal(plugin.saved.rules.length, 0)
   click('添加标注')
   click('未命名 · 已隐藏')
   assert.equal(plugin.saved.rules.length, 1)
-  console.log('Settings checks passed')
+  language = 'en'
+  plugin.tab.display()
+  click('Unnamed · Hidden')
+  click('Delete Mark')
+  assert.ok(has('No marks yet'))
+  click('Add Mark')
+  const legacy = [{ name: '小字', before: '【', after: '】' }]
+  plugin.loadData = () => ({ rules: structuredClone(legacy) })
+  await plugin.onload()
+  assert.ok(has('小字') && has('【Selected text】'))
+  assert.deepEqual(plugin.rules, legacy)
+  console.log('Settings and language checks passed')
 }
 run().catch(e => { console.error(e); process.exitCode = 1 })

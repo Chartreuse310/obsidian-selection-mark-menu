@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.2.0 — 2026-12-15
+
+- Follow Obsidian’s language for settings and built-in menu labels. Chinese locales use Simplified Chinese. Other locales use English.
+- Preserve previously saved labels and all custom delimiters.
+
 ## 0.1.0 — 2026-12-15
 
 - Added a native selection menu with small-text and green-dot highlight rules.

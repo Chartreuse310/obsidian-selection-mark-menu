@@ -2,11 +2,11 @@
 
 [简体中文](README.zh-CN.md) · [Changelog](CHANGELOG.md) · [Development](docs/development.md)
 
-Select text with the mouse in Obsidian’s main desktop window. Release the left button to open a vertical menu beside the pointer. Choose a rule to wrap the selection, or press Esc to dismiss it. The interface is in Chinese.
+Select text with the mouse in Obsidian’s main desktop window. Release the left button to open a vertical menu beside the pointer. Choose a rule to wrap the selection, or press Esc to dismiss it. Settings and built-in labels follow Obsidian’s language. Chinese locales use Simplified Chinese and other locales use English. Custom labels, labels saved before 0.2.0, prefixes and suffixes stay as entered.
 
 ## Example menu for reading research papers
 
-The plugin starts with two rules (小字 and 🟢 高亮). Rename those rules and add three more to create this English menu. Use blue for a topic to explore and red for a claim you question.
+The plugin starts with two rules (Small Text and 🟢 Highlight). Rename those rules and add three more to create this English menu. Use blue for a topic to explore and red for a claim you question.
 
 | Menu label | Prefix | Suffix | Example output |
 | --- | --- | --- | --- |
