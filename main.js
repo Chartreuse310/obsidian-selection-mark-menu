@@ -1,4 +1,4 @@
-const { Plugin, MarkdownView, Menu, PluginSettingTab, Setting, getLanguage, setIcon, Notice } = require('obsidian')
+const { Plugin, MarkdownView, Menu, PluginSettingTab, Setting, getLanguage, setIcon, Notice, requireApiVersion } = require('obsidian')
 
 const messages = {
   invalid: ["标注配置异常，已暂停插件。请检查 data.json 并重新启用。","Invalid mark settings. Check data.json and re-enable the plugin."],
@@ -58,9 +58,25 @@ function snapshot(editor) {
   return { text, from: editor.getCursor('from'), to: editor.getCursor('to') }
 }
 
+function inlinePair({before, after}) {
+  return inlineMarks.find(([open, close]) =>
+    before.startsWith(open) && after === close)
+}
+
+function formatSelection(text, rule) {
+  const wrap = value => rule.before + value + rule.after
+  if (!inlinePair(rule)) return wrap(text)
+  // Preserve blank lines, list markers, quotes, indentation and trailing spaces.
+  return text.replace(/[^\r\n]+/g, line => {
+    const prefix = line.match(/^[ \t]*(?:>[ \t]*)*(?:(?:#{1,6}|[-+*]|\d+[.)])[ \t]+(?:\[[ xX]\][ \t]+)?)?/)[0]
+    const body = line.slice(prefix.length).trimEnd()
+    return body ? prefix + wrap(body) + line.slice(prefix.length + body.length) : line
+  })
+}
+
 function apply(editor, selection, rule) {
   if (JSON.stringify(snapshot(editor)) !== JSON.stringify(selection)) return
-  editor.replaceRange(rule.before + selection.text + rule.after, selection.from, selection.to)
+  editor.replaceRange(formatSelection(selection.text, rule), selection.from, selection.to)
   editor.focus()
 }
 
@@ -158,7 +174,7 @@ function renderInline(container, source, editing) {
     const [open, close, tag] = pair
     if (open === '==') {
       text = text.slice(2, -2)
-      const color = highlightColors.get(text.slice(0, 2))
+      const color = requireApiVersion?.('1.14.0') === false ? null : highlightColors.get(text.slice(0, 2))
       if (color) text = text.slice(2).replace(/^\uFE0F/, '')
       node = highlightNode(node, color, editing)
       continue

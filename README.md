@@ -20,6 +20,8 @@ The plugin starts with two rules (Small Text and 🟢 Highlight). Rename those r
 
 Requires Obsidian desktop 1.5.0 or later. Copy `main.js`, `manifest.json`, `styles.css` and `LICENSE` into `.obsidian/plugins/selection-mark-menu/` in your vault, or extract the packaged ZIP into `.obsidian/plugins/`. Reload Obsidian and enable **Selection Mark Menu** under Community plugins. Keep your existing `data.json` when updating.
 
+Native highlight colors require [Obsidian 1.14.0](https://obsidian.md/changelog/2026-09-02-desktop-v1.14.0/) or later. Earlier versions keep the emoji in a regular highlight. Common inline marks wrap each nonblank line separately, preserving indentation and blank lines. Custom block wrappers surround the full selection.
+
 ## Configure
 
 Choose a rule in the left preview. Edit the label, prefix and suffix on the right. Source Mode shows the exact text written to the note. Editing Mode shows the formatting with visible delimiters. Reading Mode hides recognized delimiters. These examples approximate common inline styles such as highlights and small text. Unsupported syntax stays visible. Changes save automatically. A blank name or two empty delimiters hide a rule. Reapplying a rule nests the markup. Use the editor’s Undo command to revert a change.

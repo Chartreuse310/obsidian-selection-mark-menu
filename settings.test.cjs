@@ -19,11 +19,12 @@ class Setting {
   addText(fn) { fn({ setValue: () => ({ onChange: f => this.el.createEl('input').change = f }) }) }
 
 }
+let modern = true
 let language = 'zh-CN'
 global.document = {}
 const mock = {}
 new Function('require', 'module', require('fs').readFileSync('main.js', 'utf8'))(
-  () => ({ Plugin: class {}, PluginSettingTab: class {}, Setting, setIcon: (el, icon) => { el.icon = icon }, getLanguage: () => language }), mock)
+  () => ({ Plugin: class {}, PluginSettingTab: class {}, Setting, requireApiVersion: () => modern, setIcon: (el, icon) => { el.icon = icon }, getLanguage: () => language }), mock)
 const root = new Element()
 const plugin = Object.assign(new mock.exports(), {
   loadData() {}, registerDomEvent() {}, saveData(data) { this.saved = structuredClone(data) },
@@ -50,6 +51,11 @@ async function run() {
     assert.equal(spans.find(e => e.cls === 'highlight-swatch')['data-highlight'], color)
     assert.equal(spans.filter(e => e.cls?.includes('cm-highlight-' + color)).length, 3)
   }
+  modern = false
+  fields[1].change('==🟢')
+  assert.equal(byTag('mark')[0].text, '🟢选中的文字')
+  assert.equal(byTag('mark')[0]['data-highlight'], undefined)
+  modern = true
   fields[1].change('<img src=x>')
   assert.equal(byTag('img').length, 0)
   assert.equal(byTag('mark').length, 0)
