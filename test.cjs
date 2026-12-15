@@ -7,7 +7,7 @@ class Menu {
     items.push(item)
   }
   showAtPosition(pos, doc) { this.doc = doc; shown = true }
-  hide() {}
+  hide() { shown = false }
 }
 const moduleMock = {}
 new Function('require','module',require('fs').readFileSync('main.js','utf8'))(
@@ -79,6 +79,26 @@ async function run() {
     await select(...args)
     assert.equal(shown, false)
   }
+  for (const [type, event] of [
+    ['keydown', {key:'a'}], ['keydown', {key:'Backspace'}], ['keydown', {key:'Delete'}],
+    ['keydown', {key:'Process', keyCode:229}], ['compositionstart', {}],
+    ['beforeinput', {}], ['input', {}], ['paste', {}], ['cut', {}]
+  ]) {
+    await select('original')
+    listeners[type](event)
+    assert.equal(shown, false, type)
+    items[0].click()
+    assert.equal(output, null)
+  }
+  await select('keep')
+  for (const key of ['Shift','ArrowDown','Enter']) listeners.keydown({key})
+  listeners.keydown({key:'c', ctrlKey:true})
+  assert.ok(shown)
+  listeners.keydown({key:'a'})
+  const pending = select('fast')
+  listeners.beforeinput({})
+  await pending
+  assert.equal(shown, false)
   const secondary = {}
   const doc = {
     addEventListener(k, f) { assert.ok(!secondary[k]); secondary[k] = f },
@@ -94,6 +114,10 @@ async function run() {
   secondary.mouseup(event)
   await new Promise(resolve => setTimeout(resolve, 10))
   assert.equal(plugin.menu.doc, doc)
+  listeners.input({})
+  assert.equal(shown, true)
+  secondary.compositionstart({})
+  assert.equal(shown, false)
   events['window-close'](null, other)
   assert.deepEqual(secondary, {})
   output = null

@@ -157,6 +157,27 @@ module.exports = class SelectionMenu extends Plugin {
         menu.showAtPosition({ x: event.clientX, y: event.clientY + 8 }, doc)
       }, 0)
     }
+    // Close before the editor handles the first keystroke. Never consume or
+    // replay it: replacement, composition and undo belong to the editor.
+    const dismiss = () => {
+      clearTimeout(timer)
+      started = null
+      if (this.menuDoc !== doc) return
+      const menu = this.menu
+      this.menu = null
+      this.menuDoc = null
+      menu?.hide()
+    }
+    const keydown = event => {
+      const { key, ctrlKey, metaKey, altKey } = event
+      if (event.isComposing || event.keyCode === 229 ||
+          ['Backspace', 'Delete', 'Process', 'Dead'].includes(key) ||
+          (key?.length === 1 && !ctrlKey && !metaKey && !altKey)) dismiss()
+    }
+    const target = doc.defaultView ?? doc
+    const inputs = ['compositionstart', 'beforeinput', 'input', 'paste', 'cut']
+    target.addEventListener('keydown', keydown, true)
+    for (const type of inputs) doc.addEventListener(type, dismiss, true)
     doc.addEventListener('mousedown', down, true)
     doc.addEventListener('mouseup', up, true)
     this.documents.set(doc, () => {
@@ -164,11 +185,9 @@ module.exports = class SelectionMenu extends Plugin {
       doc.removeEventListener('mousedown', down, true)
       doc.removeEventListener('mouseup', up, true)
       this.documents.delete(doc)
-      if (this.menuDoc === doc) {
-        this.menu?.hide()
-        this.menu = null
-        this.menuDoc = null
-      }
+      target.removeEventListener('keydown', keydown, true)
+      for (const type of inputs) doc.removeEventListener(type, dismiss, true)
+      dismiss()
     })
   }
 
