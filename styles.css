@@ -34,3 +34,8 @@
 @container (max-width: 520px) {
   .smm-grid { grid-template-columns: minmax(0, 1fr); }
 }
+.smm-actions button.smm-move {
+  width: var(--input-height, 30px);
+  padding: 0;
+  --icon-size: 16px;
+}

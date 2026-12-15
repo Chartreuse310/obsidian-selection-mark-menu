@@ -1,4 +1,4 @@
-const { Plugin, MarkdownView, Menu, PluginSettingTab, Setting, getLanguage } = require('obsidian')
+const { Plugin, MarkdownView, Menu, PluginSettingTab, Setting, getLanguage, setIcon } = require('obsidian')
 
 const messages = {
   small: ["小字","Small Text"],
@@ -6,9 +6,9 @@ const messages = {
   preview: ["菜单预览","Menu Preview"],
   up: ["上移","Move Up"],
   down: ["下移","Move Down"],
-  add: ["添加标注","Add Mark"],
+  add: ["添加","Add"],
   empty: ["暂无标注","No marks yet"],
-  hint: ["点击「添加标注」创建第一项。","Click “Add Mark” to create your first mark."],
+  hint: ["点击「添加」创建第一项。","Click “Add” to create your first mark."],
   settings: ["标注设置","Mark Settings"],
   unnamed: ["未命名","Unnamed"],
   hidden: [" · 已隐藏"," · Hidden"],
@@ -18,7 +18,7 @@ const messages = {
   suffix: ["后缀","Suffix"],
   output: ["写入笔记的内容","Text inserted into the note"],
   help: ["名称为空或前后缀都为空时，该项不会出现在划词菜单中。","A mark is hidden if its label is blank or both its prefix and suffix are empty."],
-  remove: ["删除标注","Delete Mark"]
+  remove: ["删除","Delete"]
 }
 
 function t(key) {
@@ -124,8 +124,15 @@ class Options extends PluginSettingTab {
       row.setAttribute('aria-pressed', String(j === i))
       return row
     })
-    button(actions, t('up'), () => move(-1), !i)
-    button(actions, t('down'), () => move(1), i >= rules.length - 1)
+    const moveButton = (direction, offset, disabled) => {
+      const b = button(actions, '', () => move(offset), disabled)
+      b.title = t(direction)
+      b.setAttribute('aria-label', b.title)
+      b.addClass('smm-move')
+      setIcon(b, 'arrow-' + direction)
+    }
+    moveButton('up', -1, !i)
+    moveButton('down', 1, i >= rules.length - 1)
     button(actions, t('add'), () => {
       rules.push({ name: '', before: '', after: '' })
       update(rules.length - 1)
