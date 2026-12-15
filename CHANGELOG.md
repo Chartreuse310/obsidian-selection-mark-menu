@@ -5,6 +5,9 @@
 - Simplified bilingual settings controls and aligned rule fields.
 - Added source, editing and reading previews with theme-aware highlight colors.
 - Fixed character-by-character wrapping in the editing preview.
+- Guard against stale selections, invalid rules and writes after switching notes or closing windows.
+- Handle multiline marks, toggle complete pairs, and keep ordinary highlights on older hosts.
+- Support pop-out windows, coalesce saves, allow undoing the last deletion and render supported reading samples with Obsidian.
 
 ## 0.2.0 — 2026-12-15
 

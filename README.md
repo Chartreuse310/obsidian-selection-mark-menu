@@ -2,7 +2,7 @@
 
 [简体中文](README.zh-CN.md) · [Changelog](CHANGELOG.md) · [Development](docs/development.md)
 
-Select text with the mouse in Obsidian’s main desktop window. Release the left button to open a vertical menu beside the pointer. Choose a rule to wrap the selection, or press Esc to dismiss it. Settings and built-in labels follow Obsidian’s language. Chinese locales use Simplified Chinese and other locales use English. Custom labels, labels saved before 0.2.0, prefixes and suffixes stay as entered.
+Select text with the mouse in the main window or a pop-out window on desktop. Release the left button to open a vertical menu beside the pointer. Choose a rule to wrap the selection, or press Esc to dismiss it. Settings and built-in labels follow Obsidian’s language. Chinese locales use Simplified Chinese and other locales use English. Custom labels, labels saved before 0.2.0, prefixes and suffixes stay as entered.
 
 ## Example menu for reading research papers
 
@@ -24,9 +24,11 @@ Native highlight colors require [Obsidian 1.14.0](https://obsidian.md/changelog/
 
 ## Configure
 
-Choose a rule in the left preview. Edit the label, prefix and suffix on the right. Source Mode shows the exact text written to the note. Editing Mode shows the formatting with visible delimiters. Reading Mode hides recognized delimiters. These examples approximate common inline styles such as highlights and small text. Unsupported syntax stays visible. Changes save automatically. A blank name or two empty delimiters hide a rule. Reapplying a rule nests the markup. Use the editor’s Undo command to revert a change.
+Choose a rule in the left preview. Edit the label, prefix and suffix on the right. Source Mode shows the exact text written to the note. Editing Mode shows the formatting with visible delimiters. Reading Mode hides recognized delimiters. Reading Mode uses Obsidian’s renderer for supported inline examples. Editing Mode is an approximation. Unknown syntax is shown as text. Changes save automatically. A blank name or two empty delimiters hide a rule. Select the full marked text, including its delimiters, and choose the same rule to remove an unambiguous pair. For mixed lines, only unmarked lines receive the rule. One-sided rules always insert text. Use the editor’s Undo command to revert a change.
 
 Works in Live Preview and Source mode. Reading view, whitespace-only selections and multiple selections are excluded.
+
+Settings changes are saved together after a short pause. **Undo Delete** restores the most recently deleted rule for eight seconds while settings stay open. If loading fails, back up and check data.json before re-enabling the plugin. An omitted prefix or suffix is treated as empty.
 
 ## Privacy
 
