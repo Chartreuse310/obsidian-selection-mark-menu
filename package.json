@@ -1,0 +1,15 @@
+{
+  "name": "obsidian-selection-menu",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Wrap selected text with custom prefixes and suffixes from a pop-up menu.",
+  "author": "Chartreuse310",
+  "license": "GPL-3.0-only",
+  "scripts": {
+    "test": "node test.cjs && node settings.test.cjs && node package.test.cjs",
+    "package": "npm test && node scripts/package.mjs"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

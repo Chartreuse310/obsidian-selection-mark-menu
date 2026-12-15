@@ -3,7 +3,8 @@
   "name": "Selection Mark Menu",
   "version": "0.1.0",
   "minAppVersion": "1.5.0",
-  "description": "选中文字后弹出可自定义的纵向标注菜单。",
-  "author": "CTZ",
+  "description": "Wrap selected text with custom prefixes and suffixes from a pop-up menu.",
+  "author": "Chartreuse310",
+  "authorUrl": "https://github.com/Chartreuse310",
   "isDesktopOnly": true
 }

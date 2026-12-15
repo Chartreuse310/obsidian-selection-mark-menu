@@ -1,4 +1,6 @@
 data.json
 *.zip
 selection-mark-menu/
-
+node_modules/
+.DS_Store
+*.log
