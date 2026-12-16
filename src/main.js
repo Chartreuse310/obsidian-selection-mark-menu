@@ -1,4 +1,4 @@
-const { Plugin, MarkdownView, Menu, PluginSettingTab, Setting, getLanguage, setIcon, Notice, requireApiVersion, MarkdownRenderer, Component } = require('obsidian')
+const { Plugin, MarkdownView, PluginSettingTab, Setting, getLanguage, setIcon, Notice, requireApiVersion, MarkdownRenderer, Component } = require('obsidian')
 
 const messages = {
   undo: ["撤销删除","Undo Delete"],
@@ -196,6 +196,11 @@ module.exports = class SelectionMenu extends Plugin {
     let started
     let timer
     const down = event => {
+      if (this.menuDoc === doc && this.menu.contains(event.target)) {
+        event.preventDefault()
+        return
+      }
+      this.selectionOwner?.dismiss()
       clearTimeout(timer)
       started = event.button === 0 && event.target.closest?.('.markdown-source-view .cm-content')
     }
@@ -216,16 +221,29 @@ module.exports = class SelectionMenu extends Plugin {
         const selection = snapshot(view.editor)
         const rules = this.rules.filter(r => labelOf(r).trim() && (r.before || r.after))
         if (!selection || !rules.length) return dismiss()
-        this.menu?.hide()
+        this.menu?.remove()
         this.menuDoc = doc
-        const menu = this.menu = new Menu()
+        // A native Menu installs a keyboard scope. Keep editor focus and its
+        // original selection throughout the entire typing sequence instead.
+        const menu = this.menu = doc.createElement('div')
+        menu.className = 'menu smm-popup'
         for (const rule of rules) {
-          menu.addItem(item => item.setTitle(labelOf(rule)).onClick(() => {
-            if (current() && this.menu === menu)
-              apply(view.editor, selection, rule)
-          }))
+          const item = doc.createElement('div')
+          item.className = 'menu-item'
+          item.textContent = labelOf(rule)
+          item.onclick = () => {
+            if (this.menu !== menu) return
+            dismiss()
+            if (current()) apply(editor, selection, rule)
+          }
+          menu.appendChild(item)
         }
-        menu.showAtPosition({ x: event.clientX, y: event.clientY + 8 }, doc)
+        doc.body.appendChild(menu)
+        const { clientWidth, clientHeight } = doc.documentElement
+        const top = event.clientY + 8
+        menu.style.left = Math.max(0, Math.min(event.clientX, clientWidth - menu.offsetWidth)) + 'px'
+        menu.style.top = Math.max(0, top + menu.offsetHeight <= clientHeight
+          ? top : event.clientY - menu.offsetHeight - 8) + 'px'
       }, 0)
     }
     // Close before the editor handles the first keystroke. Never consume or
@@ -238,15 +256,15 @@ module.exports = class SelectionMenu extends Plugin {
       const menu = this.menu
       this.menu = null
       this.menuDoc = null
-      menu?.hide()
+      menu?.remove()
     }
     const keydown = event => {
-      const { key, ctrlKey, metaKey, altKey } = event
-      if (event.isComposing || event.keyCode === 229 ||
-          ['Backspace', 'Delete', 'Process', 'Dead'].includes(key) ||
-          (key?.length === 1 && !ctrlKey && !metaKey && !altKey)) dismiss()
+      if (event.key?.length === 1 && (event.ctrlKey || event.metaKey || event.altKey)) return
+      if (!['Shift', 'Control', 'Meta', 'Alt', 'CapsLock'].includes(event.key)) dismiss()
     }
     const target = doc.defaultView ?? doc
+    const blur = () => dismiss()
+    target.addEventListener('blur', blur)
     const inputs = ['compositionstart', 'beforeinput', 'input', 'paste', 'cut']
     target.addEventListener('keydown', keydown, true)
     for (const type of inputs) doc.addEventListener(type, dismiss, true)
@@ -257,6 +275,7 @@ module.exports = class SelectionMenu extends Plugin {
       doc.removeEventListener('mousedown', down, true)
       doc.removeEventListener('mouseup', up, true)
       this.documents.delete(doc)
+      target.removeEventListener('blur', blur)
       target.removeEventListener('keydown', keydown, true)
       for (const type of inputs) doc.removeEventListener(type, dismiss, true)
       dismiss()
@@ -291,7 +310,7 @@ module.exports = class SelectionMenu extends Plugin {
     clearTimeout(this.options?.undoTimer)
     this.closed = true
     for (const release of this.documents?.values() ?? []) release()
-    this.menu?.hide()
+    this.menu?.remove()
   }
 }
 

@@ -91,3 +91,13 @@
   --icon-size: 16px;
 }
 .smm-grid .smm-undo { margin-top: 8px; }
+
+.menu.smm-popup {
+  position: fixed;
+  z-index: var(--layer-menu, 65);
+  max-height: 90vh;
+  max-width: 95vw;
+  overflow-y: auto;
+  user-select: none;
+}
+.smm-popup .menu-item:hover { background-color: var(--background-modifier-hover); }

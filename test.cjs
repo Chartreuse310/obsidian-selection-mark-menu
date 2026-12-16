@@ -1,18 +1,22 @@
 const assert = require('node:assert/strict')
 let items, shown
-class Menu {
-  addItem(cb) {
-    const item = { setTitle(title) { this.title = title; return this }, onClick(fn) { this.click = fn } }
-    cb(item)
-    items.push(item)
+const popupDOM = {
+  documentElement: { clientWidth: 800, clientHeight: 600 },
+  body: { appendChild() { shown = true } },
+  createElement() {
+    return {
+      ownerDocument: this, style: {}, offsetWidth: 140, offsetHeight: 80,
+      appendChild(item) { items.push(item) },
+      contains(target) { return target === this },
+      click() { this.onclick() },
+      remove() { shown = false }
+    }
   }
-  showAtPosition(pos, doc) { this.doc = doc; shown = true }
-  hide() { shown = false }
 }
 const moduleMock = {}
 new Function('require','module',require('fs').readFileSync('main.js','utf8'))(
-  () => ({ Plugin: class {}, PluginSettingTab: class {}, Notice: class {}, Menu }), moduleMock)
-global.document = {
+  () => ({ Plugin: class {}, PluginSettingTab: class {}, Notice: class {} }), moduleMock)
+global.document = { ...popupDOM,
   addEventListener(k, f) { listeners[k] = f },
   removeEventListener(k) { delete listeners[k] }
 }
@@ -41,12 +45,13 @@ async function run() {
   await plugin.onload()
   await select('内容')
   assert.ok(shown)
-  assert.deepEqual(items.map(i => i.title), ['Small Text', '🟢 Highlight'])
-  document.documentElement = { lang: 'zh' }
+  assert.deepEqual(items.map(i => i.textContent), ['Small Text', '🟢 Highlight'])
+  document.documentElement.lang = 'zh'
   await select('内容')
-  assert.deepEqual(items.map(i => i.title), ['小字', '🟢 高亮'])
+  assert.deepEqual(items.map(i => i.textContent), ['小字', '🟢 高亮'])
   items[0].click()
   assert.equal(output, '<small>内容</small>')
+  await select('内容')
   items[1].click()
   assert.equal(output, '==🟢内容==')
   await select('  one  \r\n\r\n- [ ] two\n> three\n')
@@ -165,10 +170,27 @@ async function run() {
     assert.equal(output, null)
   }
   await select('keep')
-  for (const key of ['Shift','ArrowDown','Enter']) listeners.keydown({key})
-  listeners.keydown({key:'c', ctrlKey:true})
+  listeners.keydown({key:'Shift'})
   assert.ok(shown)
-  listeners.keydown({key:'a'})
+  const popup = plugin.menu
+  let prevented = false
+  listeners.mousedown({target:popup, button:0, preventDefault(){ prevented = true }})
+  assert.ok(prevented)
+  for (const key of ['=', '=']) {
+    listeners.keydown({key, preventDefault:assert.fail, stopPropagation:assert.fail})
+    assert.equal(shown, false)
+    assert.equal(output, null)
+    assert.equal(text, 'keep')
+  }
+  const quick = select('fast')
+  listeners.keydown({key:'='})
+  await quick
+  assert.equal(shown, false)
+  for (const key of ['Escape','ArrowDown','Enter','Tab']) {
+    await select('keep')
+    listeners.keydown({key})
+    assert.equal(shown, false)
+  }
   const pending = select('fast')
   listeners.beforeinput({})
   await pending
@@ -189,7 +211,7 @@ async function run() {
   await pendingCommand
   assert.equal(shown, false)
   const secondary = {}
-  const doc = {
+  const doc = { ...popupDOM,
     addEventListener(k, f) { assert.ok(!secondary[k]); secondary[k] = f },
     removeEventListener(k) { delete secondary[k] }
   }
@@ -202,7 +224,7 @@ async function run() {
   secondary.mousedown(event)
   secondary.mouseup(event)
   await new Promise(resolve => setTimeout(resolve, 10))
-  assert.equal(plugin.menu.doc, doc)
+  assert.equal(plugin.menu.ownerDocument, doc)
   listeners.input({})
   assert.equal(shown, true)
   events['editor-change'](view.editor, view)
