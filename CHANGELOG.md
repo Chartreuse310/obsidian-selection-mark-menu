@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.2.3 — 2026-12-16
+
+- Keep focus in the editor when the selection menu opens. Typing closes the menu immediately and lets Obsidian handle input such as `==`.
+- Close the menu on Escape, cursor movement or window blur. Choose marks with the mouse.
+
 ## 0.2.2 — 2026-12-15
 
 - Keep settings fields aligned with dedicated CSS classes and standard grid spacing.
